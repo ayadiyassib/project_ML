@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="fr" class="dark" x-data="{ 
     sidebarOpen: (function() {
@@ -66,13 +67,13 @@
         })();
     </script>
 
-    <!-- Google Fonts: Shippori Mincho (display) + Noto Sans JP (body) -->
+    <!-- Google Fonts (non-blocking async load) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;700&family=Noto+Sans+JP:wght@300;400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;700&family=Noto+Sans+JP:wght@300;400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 
-    <!-- Tailwind CSS (CDN standalone) -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tailwind CSS (local static standalone) -->
+    <script src="{% static 'vendor/tailwindcss.js' %}"></script>
     <script>
         // ------------------------------------------------------------------
         // "Omakase" design tokens — lacquer black, rice-paper text, one ume red.
@@ -117,20 +118,28 @@
                             900: '#4a1418',
                             950: '#2b0d10',
                         },
-                        // Data-semantic tints, desaturated to sit on lacquer
+                        // Data-semantic tints, desaturated to sit on lacquer (+ full light-mode shades)
                         purple: {
+                            50: '#faf7f0',
+                            100: '#f3ecdc',
                             200: '#e6d7bb',
                             300: '#d3bc93',
                             400: '#c2a878',
                             500: '#ab8f5f',
                             600: '#8d7449',
+                            700: '#715b36',
+                            900: '#3f321c',
                             950: '#241d13',
                         },
                         blue: {
+                            50: '#f4f7f8',
+                            100: '#e4ecef',
                             200: '#cfd8dc',
                             300: '#b3c0c6',
                             400: '#93a7b0',
                             500: '#748c96',
+                            700: '#334155',
+                            900: '#1e293b',
                             950: '#161d20',
                         },
                         cyan: {
@@ -138,29 +147,41 @@
                             500: '#7f9595',
                         },
                         emerald: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
                             200: '#cfdacc',
                             300: '#b0c2ab',
                             400: '#8fae95',
                             500: '#6f9077',
                             600: '#557459',
+                            700: '#047857',
                             800: '#2f4433',
+                            900: '#064e3b',
                             950: '#141f16',
                         },
                         amber: {
+                            50: '#fffbeb',
+                            100: '#fef3c7',
                             200: '#e8d9b8',
                             300: '#d9c294',
                             400: '#c2a05c',
                             500: '#a8874a',
+                            700: '#b45309',
                             800: '#574428',
+                            900: '#78350f',
                             950: '#241c11',
                         },
                         rose: {
+                            50: '#fff1f2',
+                            100: '#ffe4e6',
                             200: '#e5c9c6',
                             300: '#d3a8a4',
                             400: '#c07a76',
                             500: '#a85f5b',
                             600: '#8d4b47',
+                            700: '#be123c',
                             800: '#4c2a28',
+                            900: '#881337',
                             950: '#221312',
                         },
                         brand: {
@@ -208,22 +229,20 @@
         }
     </script>
 
-    <!-- HTMX CDN -->
-    <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+    <!-- HTMX (local static) -->
+    <script src="{% static 'vendor/htmx.min.js' %}"></script>
 
-    <!-- Alpine.js CDN -->
-    <script defer src="https://unpkg.com/alpinejs@3.13.10/dist/cdn.min.js"></script>
+    <!-- Alpine.js (local static) -->
+    <script defer src="{% static 'vendor/alpine.min.js' %}"></script>
 
-    <!-- Plotly.js CDN -->
-    <script src="https://cdn.plot.ly/plotly-2.31.1.min.js"></script>
-
-    <!-- KaTeX CSS & JS for Math rendering -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.css">
-    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/katex.min.js"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.10/dist/contrib/auto-render.min.js"></script>
+    <!-- KaTeX CSS & JS for Math rendering (local static) -->
+    <link rel="stylesheet" href="{% static 'vendor/katex/katex.min.css' %}">
+    <script defer src="{% static 'vendor/katex/katex.min.js' %}"></script>
+    <script defer src="{% static 'vendor/katex/auto-render.min.js' %}"></script>
     <script>
         document.addEventListener("DOMContentLoaded", function () {
-            // Safe auto-render for KaTeX math
+            // Safe auto-render for KaTeX math (capped retries)
+            var attempts = 0;
             function initKaTeX() {
                 if (window.renderMathInElement) {
                     try {
@@ -237,7 +256,8 @@
                     } catch (e) {
                         console.warn("KaTeX render notice:", e);
                     }
-                } else {
+                } else if (attempts < 20) {
+                    attempts += 1;
                     setTimeout(initKaTeX, 150);
                 }
             }
@@ -299,8 +319,8 @@
 
         html:not(.dark) body,
         html.light body {
-            background-color: #f8fafc !important;
-            color: #0f172a !important;
+            background-color: #FAF9F7 !important;
+            color: #18181B !important;
         }
 
         /* Layout Surfaces (Sidebar & Topbar) */
@@ -309,7 +329,7 @@
         html.light #main-sidebar,
         html.light header {
             background-color: #ffffff !important;
-            border-color: #e2e8f0 !important;
+            border-color: #E7E2DA !important;
         }
 
         /* Card Surfaces (All studio modules, Hero, Leaderboard, EDA figures) */
@@ -329,49 +349,77 @@
         html:not(.dark) .bg-\[\#141312\],
         html:not(.dark) .bg-\[\#121110\],
         html:not(.dark) .bg-\[\#171514\],
-        html:not(.dark) .bg-slate-950,
+        html:not(.dark) .bg-slate-950:not(.fixed),
+        html:not(.dark) .bg-slate-950\/40:not(.fixed),
+        html:not(.dark) .bg-slate-950\/60:not(.fixed),
+        html:not(.dark) .bg-slate-950\/70:not(.fixed),
+        html:not(.dark) .bg-slate-950\/80:not(.fixed),
         html:not(.dark) .bg-slate-900,
         html:not(.dark) .bg-slate-900\/90,
         html:not(.dark) .bg-slate-900\/80,
         html:not(.dark) .bg-slate-900\/60,
+        html:not(.dark) .bg-slate-900\/50,
         html:not(.dark) .bg-slate-900\/40,
+        html:not(.dark) .bg-slate-900\/30,
+        html:not(.dark) .bg-slate-900\/20,
+        html:not(.dark) .bg-black\/40:not(.fixed),
         html.light .bg-\[\#141312\],
         html.light .bg-\[\#121110\],
         html.light .bg-\[\#171514\],
-        html.light .bg-slate-950,
+        html.light .bg-slate-950:not(.fixed),
+        html.light .bg-slate-950\/40:not(.fixed),
+        html.light .bg-slate-950\/60:not(.fixed),
+        html.light .bg-slate-950\/70:not(.fixed),
+        html.light .bg-slate-950\/80:not(.fixed),
         html.light .bg-slate-900,
         html.light .bg-slate-900\/90,
         html.light .bg-slate-900\/80,
         html.light .bg-slate-900\/60,
-        html.light .bg-slate-900\/40 {
+        html.light .bg-slate-900\/50,
+        html.light .bg-slate-900\/40,
+        html.light .bg-slate-900\/30,
+        html.light .bg-slate-900\/20,
+        html.light .bg-black\/40:not(.fixed) {
             background-color: #f8fafc !important;
         }
 
         html:not(.dark) .bg-slate-800,
+        html:not(.dark) .bg-slate-800\/90,
         html:not(.dark) .bg-slate-800\/80,
         html:not(.dark) .bg-slate-800\/60,
         html:not(.dark) .bg-slate-800\/50,
         html:not(.dark) .bg-slate-800\/40,
+        html:not(.dark) .bg-slate-800\/30,
         html.light .bg-slate-800,
+        html.light .bg-slate-800\/90,
         html.light .bg-slate-800\/80,
         html.light .bg-slate-800\/60,
         html.light .bg-slate-800\/50,
-        html.light .bg-slate-800\/40 {
+        html.light .bg-slate-800\/40,
+        html.light .bg-slate-800\/30 {
             background-color: #f1f5f9 !important;
         }
 
         /* Border Framework */
         html:not(.dark) .border-\[\#2f2c2a\],
         html:not(.dark) .border-slate-800,
-        html:not(.dark) .border-slate-800\/80,
         html:not(.dark) .border-slate-800\/90,
+        html:not(.dark) .border-slate-800\/80,
         html:not(.dark) .border-slate-800\/60,
+        html:not(.dark) .divide-slate-800 > :not([hidden]) ~ :not([hidden]),
+        html:not(.dark) .divide-slate-800\/80 > :not([hidden]) ~ :not([hidden]),
+        html:not(.dark) .divide-slate-800\/70 > :not([hidden]) ~ :not([hidden]),
+        html:not(.dark) .divide-slate-800\/60 > :not([hidden]) ~ :not([hidden]),
         html.light .border-\[\#2f2c2a\],
         html.light .border-slate-800,
-        html.light .border-slate-800\/80,
         html.light .border-slate-800\/90,
-        html.light .border-slate-800\/60 {
-            border-color: #e2e8f0 !important;
+        html.light .border-slate-800\/80,
+        html.light .border-slate-800\/60,
+        html.light .divide-slate-800 > :not([hidden]) ~ :not([hidden]),
+        html.light .divide-slate-800\/80 > :not([hidden]) ~ :not([hidden]),
+        html.light .divide-slate-800\/70 > :not([hidden]) ~ :not([hidden]),
+        html.light .divide-slate-800\/60 > :not([hidden]) ~ :not([hidden]) {
+            border-color: #E7E2DA !important;
         }
 
         html:not(.dark) .border-slate-700,
@@ -416,20 +464,16 @@
             opacity: 1 !important;
         }
 
-        /* Headings & Title ink in light mode */
-        html:not(.dark) h1.text-white,
-        html:not(.dark) h2.text-white,
-        html:not(.dark) h3.text-white,
-        html:not(.dark) h4.text-white,
-        html:not(.dark) p.text-white,
-        html:not(.dark) strong.text-white,
-        html.light h1.text-white,
-        html.light h2.text-white,
-        html.light h3.text-white,
-        html.light h4.text-white,
-        html.light p.text-white,
-        html.light strong.text-white {
-            color: #0f172a !important;
+        /* Headings & white text ink in light mode (except solid colored buttons/avatars) */
+        html:not(.dark) :where(.text-white):not([style*="--avatar-color"]),
+        html.light :where(.text-white):not([style*="--avatar-color"]) {
+            color: #18181B !important;
+        }
+
+        /* KaTeX formulas in Light Mode */
+        html:not(.dark) .katex,
+        html.light .katex {
+            color: #18181B;
         }
 
         /* Wiki / Documentation Article Content in Light Mode */
@@ -549,22 +593,28 @@
         }
 
         /* Ensure primary colored buttons always retain clean white text in both modes */
-        html:not(.dark) .bg-indigo-600,
-        html:not(.dark) .bg-indigo-600 *,
-        html:not(.dark) .bg-\[\#B8323C\],
-        html:not(.dark) .bg-\[\#B8323C\] *,
-        html:not(.dark) .bg-emerald-600,
-        html:not(.dark) .bg-emerald-600 *,
-        html:not(.dark) .bg-rose-600,
-        html:not(.dark) .bg-rose-600 *,
-        html.light .bg-indigo-600,
-        html.light .bg-indigo-600 *,
-        html.light .bg-\[\#B8323C\],
-        html.light .bg-\[\#B8323C\] *,
-        html.light .bg-emerald-600,
-        html.light .bg-emerald-600 *,
-        html.light .bg-rose-600,
-        html.light .bg-rose-600 * {
+        html:not(.dark) body .bg-indigo-600,
+        html:not(.dark) body .bg-indigo-600 *,
+        html:not(.dark) body .bg-\[\#B8323C\],
+        html:not(.dark) body .bg-\[\#B8323C\] *,
+        html:not(.dark) body .bg-emerald-600,
+        html:not(.dark) body .bg-emerald-600 *,
+        html:not(.dark) body .bg-rose-600,
+        html:not(.dark) body .bg-rose-600 *,
+        html:not(.dark) body .bg-amber-600\/90,
+        html:not(.dark) body .bg-amber-600\/90 *,
+        html:not(.dark) body [style*="--avatar-color"],
+        html.light body .bg-indigo-600,
+        html.light body .bg-indigo-600 *,
+        html.light body .bg-\[\#B8323C\],
+        html.light body .bg-\[\#B8323C\] *,
+        html.light body .bg-emerald-600,
+        html.light body .bg-emerald-600 *,
+        html.light body .bg-rose-600,
+        html.light body .bg-rose-600 *,
+        html.light body .bg-amber-600\/90,
+        html.light body .bg-amber-600\/90 *,
+        html.light body [style*="--avatar-color"] {
             color: #ffffff !important;
         }
 
@@ -572,7 +622,7 @@
         html.dark .theme-icon-light { display: none !important; }
         html.light .theme-icon-dark { display: none !important; }
         html:not(.dark) .theme-icon-dark { display: none !important; }
-        html.light .theme-pill-track { background-color: #4f46e5 !important; }
+        html.light .theme-pill-track { background-color: #B8323C !important; }
         html.light .theme-pill-thumb { transform: translateX(1rem) !important; }
 
         /* Light Mode Hover Interactions */
@@ -592,6 +642,20 @@
             color: #0f172a !important;
         }
 
+        /* Ensure pipeline card group-hover accents work cleanly in Light Mode */
+        html:not(.dark) .group:hover .group-hover\:bg-\[\#B8323C\],
+        html.light .group:hover .group-hover\:bg-\[\#B8323C\],
+        html:not(.dark) .group:hover .group-hover\:bg-indigo-600,
+        html.light .group:hover .group-hover\:bg-indigo-600 {
+            background-color: #B8323C !important;
+            border-color: #B8323C !important;
+            color: #ffffff !important;
+        }
+        html:not(.dark) .group:hover .group-hover\:text-\[\#B8323C\],
+        html.light .group:hover .group-hover\:text-\[\#B8323C\] {
+            color: #B8323C !important;
+        }
+
         /* Scrollbars in Light Mode */
         html:not(.dark) ::-webkit-scrollbar-track,
         html.light ::-webkit-scrollbar-track {
@@ -608,7 +672,7 @@
     </style>
     {% block extra_head %}{% endblock %}
 </head>
-<body class="bg-[#111010] text-slate-100 min-h-screen flex font-sans antialiased">
+<body class="bg-[#111010] text-slate-100 h-screen overflow-hidden flex font-sans antialiased">
 
     <!-- Sidebar Navigation -->
     {% include 'components/sidebar.html' %}

@@ -240,13 +240,23 @@ class MLEngineViewsTests(TestCase):
         self.assertEqual(len(board), 1)
         self.assertTrue(board[0]["is_best"])
 
-        # 2. Train Logistic Regression
-        self.client.post(reverse("ml_engine:train"), {
-            "algo_key": "logistic_regression",
-            "C": 1.0,
-            "penalty": "l2",
-            "cv_folds": 2,
-        })
+        # 2. Train Logistic Regression via HTMX — must return partial without duplicate sidebar/topbar
+        res_htmx = self.client.post(
+            reverse("ml_engine:train"),
+            {
+                "algo_key": "logistic_regression",
+                "C": 1.0,
+                "penalty": "l2",
+                "cv_folds": 2,
+            },
+            HTTP_HX_REQUEST="true",
+        )
+        self.assertEqual(res_htmx.status_code, 200)
+        htmx_html = res_htmx.content.decode("utf-8")
+        self.assertIn('id="main-deck"', htmx_html)
+        self.assertIn('id="toast-container"', htmx_html)
+        self.assertNotIn('id="main-sidebar"', htmx_html)
+        self.assertNotIn("<!DOCTYPE html>", htmx_html)
 
         board = load_leaderboard(self.dataset)
         self.assertEqual(len(board), 2)

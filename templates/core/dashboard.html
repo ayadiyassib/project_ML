@@ -152,35 +152,35 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {% for step in pipeline_steps %}
-            <div class="group relative bg-[#1b1918] border border-slate-800 hover:border-indigo-500/50 rounded-2xl p-6 transition-all duration-300 flex flex-col justify-between">
+            <div class="group relative bg-white border border-slate-200 hover:border-[#B8323C]/50 dark:bg-[#1b1918] dark:border-slate-800 dark:hover:border-indigo-500/50 rounded-2xl p-6 transition-all duration-300 flex flex-col justify-between">
                 <div class="space-y-4">
                     <div class="flex items-center justify-between">
-                        <div class="w-9 h-9 rounded-xl bg-slate-800/90 border border-slate-700/60 flex items-center justify-center text-sm font-bold text-indigo-400 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
+                        <div class="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200 text-[#B8323C] dark:bg-slate-800/90 dark:border-slate-700/60 dark:text-indigo-400 flex items-center justify-center text-sm font-bold group-hover:bg-[#B8323C] group-hover:border-[#B8323C] group-hover:text-white transition-colors">
                             {{ step.num }}
                         </div>
                         {% if step.done %}
-                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20">
                             Prêt
                         </span>
                         {% else %}
-                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-800 text-slate-400 border border-slate-700">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700">
                             Étape {{ step.num }}
                         </span>
                         {% endif %}
                     </div>
                     <div>
-                        <h3 class="text-base font-semibold text-white group-hover:text-indigo-400 transition-colors">
+                        <h3 class="text-base font-semibold text-slate-900 dark:text-white group-hover:text-[#B8323C] dark:group-hover:text-indigo-400 transition-colors">
                             {{ step.name }}
                         </h3>
-                        <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+                        <p class="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
                             {{ step.desc }}
                         </p>
                     </div>
                 </div>
 
-                <div class="pt-5 mt-4 border-t border-slate-800/80">
+                <div class="pt-5 mt-4 border-t border-slate-200 dark:border-slate-800/80">
                     <a href="{% url step.url %}" 
-                       class="inline-flex items-center space-x-1.5 text-xs font-medium text-indigo-400 hover:text-indigo-300 transition-colors">
+                       class="inline-flex items-center space-x-1.5 text-xs font-medium text-[#B8323C] hover:text-[#98262f] dark:text-indigo-400 dark:hover:text-indigo-300 transition-colors">
                         <span>Accéder à l'étape</span>
                         <svg class="w-4 h-4 transform group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />

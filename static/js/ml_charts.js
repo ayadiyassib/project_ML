@@ -40,44 +40,124 @@
         return document.documentElement.classList.contains("light") || !document.documentElement.classList.contains("dark");
     }
 
-    function getThemeLayout(isLight) {
-        if (isLight) {
+    var DARK_INK_SET = {
+        "#f3ede2": "#18181B",
+        "#c9c1b4": "#334155",
+        "#9b9388": "#475569"
+    };
+
+    function normHex(c) {
+        return typeof c === "string" ? c.trim().toLowerCase() : "";
+    }
+
+    function isAxisKey(k) {
+        return /^[xy]axis\d*$/.test(k);
+    }
+
+    function snapshotDark(fig) {
+        var traces = (fig.data || []).map(function (t) {
             return {
-                "font.color": "#334155",
-                "hoverlabel.bgcolor": "#ffffff",
-                "hoverlabel.bordercolor": "#e2e8f0",
-                "hoverlabel.font.color": "#0f172a",
-                "legend.font.color": "#475569",
-                "xaxis.gridcolor": "rgba(0, 0, 0, 0.07)",
-                "xaxis.linecolor": "rgba(0, 0, 0, 0.15)",
-                "xaxis.tickcolor": "rgba(0, 0, 0, 0.15)",
-                "xaxis.tickfont.color": "#64748b",
-                "xaxis.title.font.color": "#334155",
-                "yaxis.gridcolor": "rgba(0, 0, 0, 0.07)",
-                "yaxis.linecolor": "rgba(0, 0, 0, 0.15)",
-                "yaxis.tickcolor": "rgba(0, 0, 0, 0.15)",
-                "yaxis.tickfont.color": "#64748b",
-                "yaxis.title.font.color": "#334155"
+                textfontColor: t.textfont && t.textfont.color,
+                markerColor: t.marker && typeof t.marker.color === "string" ? t.marker.color : null,
+                markerLineColor: t.marker && t.marker.line && typeof t.marker.line.color === "string" ? t.marker.line.color : null,
+                colorbarTitleColor: t.colorbar && t.colorbar.title && t.colorbar.title.font ? t.colorbar.title.font.color : null,
+                colorbarTickColor: t.colorbar && t.colorbar.tickfont ? t.colorbar.tickfont.color : null
             };
-        } else {
+        });
+        var layout = fig.layout || {};
+        var annotations = (layout.annotations || []).map(function (a) {
             return {
-                "font.color": "#9B9388",
-                "hoverlabel.bgcolor": "#1b1918",
-                "hoverlabel.bordercolor": "#2f2c2a",
-                "hoverlabel.font.color": "#F3EDE2",
-                "legend.font.color": "#9B9388",
-                "xaxis.gridcolor": "rgba(255, 255, 255, 0.06)",
-                "xaxis.linecolor": "rgba(255, 255, 255, 0.12)",
-                "xaxis.tickcolor": "rgba(255, 255, 255, 0.12)",
-                "xaxis.tickfont.color": "#9B9388",
-                "xaxis.title.font.color": "#F3EDE2",
-                "yaxis.gridcolor": "rgba(255, 255, 255, 0.06)",
-                "yaxis.linecolor": "rgba(255, 255, 255, 0.12)",
-                "yaxis.tickcolor": "rgba(255, 255, 255, 0.12)",
-                "yaxis.tickfont.color": "#9B9388",
-                "yaxis.title.font.color": "#F3EDE2"
+                fontColor: a.font && a.font.color,
+                arrowColor: a.arrowcolor
             };
+        });
+        var shapes = (layout.shapes || []).map(function (s) {
+            return {
+                lineColor: s.line && s.line.color
+            };
+        });
+        return { traces: traces, annotations: annotations, shapes: shapes };
+    }
+
+    function applyLightToFig(fig, snap, isLight) {
+        var layout = fig.layout || {};
+        layout.font = layout.font || {};
+        layout.font.color = isLight ? "#334155" : "#c9c1b4";
+
+        if (layout.hoverlabel) {
+            layout.hoverlabel.bgcolor = isLight ? "#ffffff" : "#141312";
+            layout.hoverlabel.bordercolor = isLight ? "#e2e8f0" : "#4f4a46";
+            if (layout.hoverlabel.font) {
+                layout.hoverlabel.font.color = isLight ? "#0f172a" : "#F3EDE2";
+            }
         }
+        if (layout.legend && layout.legend.font) {
+            layout.legend.font.color = isLight ? "#475569" : "#c9c1b4";
+        }
+
+        Object.keys(layout).forEach(function (k) {
+            if (isAxisKey(k) && layout[k]) {
+                var ax = layout[k];
+                ax.gridcolor = isLight ? "rgba(0, 0, 0, 0.07)" : "#2c2a28";
+                ax.linecolor = isLight ? "rgba(0, 0, 0, 0.16)" : "#3a3633";
+                ax.tickcolor = isLight ? "rgba(0, 0, 0, 0.16)" : "#3a3633";
+                ax.zerolinecolor = isLight ? "rgba(0, 0, 0, 0.16)" : "#3a3633";
+                if (ax.tickfont) { ax.tickfont.color = isLight ? "#64748b" : "#9B9388"; }
+                if (ax.title && ax.title.font) { ax.title.font.color = isLight ? "#334155" : "#c9c1b4"; }
+            }
+        });
+
+        if (Array.isArray(layout.annotations)) {
+            layout.annotations.forEach(function (ann, idx) {
+                var orig = snap.annotations[idx] || {};
+                var darkFont = orig.fontColor || "#c9c1b4";
+                var mapped = DARK_INK_SET[normHex(darkFont)];
+                ann.font = ann.font || {};
+                ann.font.color = isLight ? (mapped || "#334155") : darkFont;
+                if (orig.arrowColor) {
+                    ann.arrowcolor = isLight ? "#64748b" : orig.arrowColor;
+                }
+            });
+        }
+
+        if (Array.isArray(layout.shapes)) {
+            layout.shapes.forEach(function (shp, idx) {
+                var orig = snap.shapes[idx] || {};
+                if (shp.line && orig.lineColor) {
+                    var lc = normHex(orig.lineColor);
+                    if (lc === "#f3ede2") {
+                        shp.line.color = isLight ? "#18181B" : orig.lineColor;
+                    } else if (lc === "#3a3633") {
+                        shp.line.color = isLight ? "rgba(0, 0, 0, 0.18)" : orig.lineColor;
+                    }
+                }
+            });
+        }
+
+        (fig.data || []).forEach(function (trace, idx) {
+            var orig = snap.traces[idx] || {};
+            if (trace.type !== "heatmap" && orig.textfontColor && DARK_INK_SET[normHex(orig.textfontColor)]) {
+                trace.textfont = trace.textfont || {};
+                trace.textfont.color = isLight ? DARK_INK_SET[normHex(orig.textfontColor)] : orig.textfontColor;
+            }
+            if (orig.markerColor && normHex(orig.markerColor) === "#f3ede2") {
+                trace.marker = trace.marker || {};
+                trace.marker.color = isLight ? "#18181B" : orig.markerColor;
+            }
+            if (orig.markerLineColor && normHex(orig.markerLineColor) === "#1b1918") {
+                trace.marker = trace.marker || {};
+                trace.marker.line = trace.marker.line || {};
+                trace.marker.line.color = isLight ? "#ffffff" : orig.markerLineColor;
+            }
+            if (trace.colorbar) {
+                if (orig.colorbarTitleColor && trace.colorbar.title && trace.colorbar.title.font) {
+                    trace.colorbar.title.font.color = isLight ? "#334155" : orig.colorbarTitleColor;
+                }
+                if (orig.colorbarTickColor && trace.colorbar.tickfont) {
+                    trace.colorbar.tickfont.color = isLight ? "#64748b" : orig.colorbarTickColor;
+                }
+            }
+        });
     }
 
     function renderOne(el) {
@@ -85,32 +165,14 @@
         if (!source || !window.Plotly) { return; }
         try {
             var fig = JSON.parse(source.textContent);
+            var snap = snapshotDark(fig);
+            el._darkSnapshot = snap;
             el.dataset.rendered = "1";
-            var layout = fig.layout || {};
+            fig.layout = fig.layout || {};
             if (isLightMode()) {
-                layout.font = layout.font || {};
-                layout.font.color = "#334155";
-                if (layout.hoverlabel) {
-                    layout.hoverlabel.bgcolor = "#ffffff";
-                    layout.hoverlabel.bordercolor = "#e2e8f0";
-                    if (layout.hoverlabel.font) layout.hoverlabel.font.color = "#0f172a";
-                }
-                if (layout.xaxis) {
-                    layout.xaxis.gridcolor = "rgba(0, 0, 0, 0.07)";
-                    layout.xaxis.linecolor = "rgba(0, 0, 0, 0.15)";
-                    layout.xaxis.tickcolor = "rgba(0, 0, 0, 0.15)";
-                    if (layout.xaxis.tickfont) layout.xaxis.tickfont.color = "#64748b";
-                    if (layout.xaxis.title && layout.xaxis.title.font) layout.xaxis.title.font.color = "#334155";
-                }
-                if (layout.yaxis) {
-                    layout.yaxis.gridcolor = "rgba(0, 0, 0, 0.07)";
-                    layout.yaxis.linecolor = "rgba(0, 0, 0, 0.15)";
-                    layout.yaxis.tickcolor = "rgba(0, 0, 0, 0.15)";
-                    if (layout.yaxis.tickfont) layout.yaxis.tickfont.color = "#64748b";
-                    if (layout.yaxis.title && layout.yaxis.title.font) layout.yaxis.title.font.color = "#334155";
-                }
+                applyLightToFig(fig, snap, true);
             }
-            window.Plotly.newPlot(el, fig.data || [], layout, CONFIG);
+            window.Plotly.newPlot(el, fig.data || [], fig.layout, CONFIG);
             if (observer) { observer.observe(el); }
         } catch (err) {
             el.dataset.rendered = "error";
@@ -122,24 +184,12 @@
     function updateChartsTheme() {
         if (!window.Plotly) { return; }
         var isLight = isLightMode();
-        var update = getThemeLayout(isLight);
         document.querySelectorAll('[data-plotly][data-rendered="1"]').forEach(function (el) {
             try {
-                if (el.layout) {
-                    var elUpdate = Object.assign({}, update);
-                    Object.keys(el.layout).forEach(function (k) {
-                        if (/^[xy]axis\d+$/.test(k)) {
-                            elUpdate[k + ".gridcolor"] = isLight ? "rgba(0, 0, 0, 0.07)" : "rgba(255, 255, 255, 0.06)";
-                            elUpdate[k + ".linecolor"] = isLight ? "rgba(0, 0, 0, 0.15)" : "rgba(255, 255, 255, 0.12)";
-                            elUpdate[k + ".tickcolor"] = isLight ? "rgba(0, 0, 0, 0.15)" : "rgba(255, 255, 255, 0.12)";
-                            elUpdate[k + ".tickfont.color"] = isLight ? "#64748b" : "#9B9388";
-                            elUpdate[k + ".title.font.color"] = isLight ? "#334155" : "#F3EDE2";
-                        }
-                    });
-                    window.Plotly.relayout(el, elUpdate);
-                } else {
-                    window.Plotly.relayout(el, update);
-                }
+                var snap = el._darkSnapshot || snapshotDark({ data: el.data, layout: el.layout });
+                var fig = { data: el.data || [], layout: el.layout || {} };
+                applyLightToFig(fig, snap, isLight);
+                window.Plotly.redraw(el);
             } catch (err) {}
         });
     }

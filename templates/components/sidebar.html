@@ -7,10 +7,10 @@
            'w-20': !sidebarOpen,
            'sidebar-ready': ready
        }"
-       class="w-64 bg-[#0f0e0e] border-r border-slate-800/80 flex flex-col justify-between shrink-0 z-30 select-none h-screen sticky top-0 overflow-hidden">
+       class="w-64 bg-[#0f0e0e] border-r border-slate-800/80 flex flex-col shrink-0 z-30 select-none h-screen sticky top-0 overflow-hidden">
     
     <!-- Top Branding, Active Dataset & Navigation Container -->
-    <div class="flex-1 overflow-y-auto overflow-x-hidden flex flex-col px-5 py-4">
+    <div class="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-5 pt-4 pb-4">
         
         <!-- Header: Logo & Collapse / Expand Toggle -->
         <div class="mb-5">
@@ -96,11 +96,11 @@
         </div>
 
         <!-- Navigation Sections -->
-        <nav class="space-y-1">
+        <nav class="space-y-1 pb-4">
             <!-- Dashboard -->
             <a href="{% url 'core:dashboard' %}" 
                title="Tableau de bord"
-               class="flex items-center h-10 rounded-lg font-medium text-sm transition-colors {% if request.resolver_match.url_name == 'dashboard' %}bg-indigo-500/10 text-indigo-300 border border-indigo-500/25{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent{% endif %}">
+               class="flex items-center h-10 rounded-lg font-medium text-sm transition-colors {% if request.resolver_match.url_name == 'dashboard' %}bg-indigo-50 text-[#B8323C] border-indigo-200 dark:bg-indigo-500/10 dark:text-indigo-300 border dark:border-indigo-500/25{% else %}text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent{% endif %}">
                 <div class="w-10 h-10 flex items-center justify-center shrink-0">
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
@@ -118,7 +118,7 @@
             <!-- 1. Datasets -->
             <a href="{% url 'datasets:index' %}" 
                title="1. Datasets & Ingestion"
-               class="flex items-center h-10 rounded-lg font-medium text-sm transition-colors {% if 'datasets' in request.resolver_match.namespaces %}bg-indigo-500/10 text-indigo-300 border border-indigo-500/25{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent{% endif %}">
+               class="flex items-center h-10 rounded-lg font-medium text-sm transition-colors {% if 'datasets' in request.resolver_match.namespaces %}bg-indigo-50 text-[#B8323C] border-indigo-200 dark:bg-indigo-500/10 dark:text-indigo-300 border dark:border-indigo-500/25{% else %}text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent{% endif %}">
                 <div class="w-10 h-10 flex items-center justify-center shrink-0">
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2 1.5 3 3.5 3h9c2 0 3.5-1 3.5-3V7M4 7c0-2 1.5-3 3.5-3h9c2 0 3.5 1 3.5 3M4 7h16m-8 4v6m-3-3h6" />
@@ -130,7 +130,7 @@
             <!-- 2. EDA -->
             <a href="{% url 'eda:index' %}" 
                title="2. Exploration (EDA)"
-               class="flex items-center h-10 rounded-lg font-medium text-sm transition-colors {% if 'eda' in request.resolver_match.namespaces %}bg-indigo-500/10 text-indigo-300 border border-indigo-500/25{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent{% endif %}">
+               class="flex items-center h-10 rounded-lg font-medium text-sm transition-colors {% if 'eda' in request.resolver_match.namespaces %}bg-indigo-50 text-[#B8323C] border-indigo-200 dark:bg-indigo-500/10 dark:text-indigo-300 border dark:border-indigo-500/25{% else %}text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent{% endif %}">
                 <div class="w-10 h-10 flex items-center justify-center shrink-0">
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
@@ -142,7 +142,7 @@
             <!-- 3. Preprocessing -->
             <a href="{% url 'preprocessing:index' %}" 
                title="3. Prétraitement"
-               class="flex items-center h-10 rounded-lg font-medium text-sm transition-colors {% if 'preprocessing' in request.resolver_match.namespaces %}bg-indigo-500/10 text-indigo-300 border border-indigo-500/25{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent{% endif %}">
+               class="flex items-center h-10 rounded-lg font-medium text-sm transition-colors {% if 'preprocessing' in request.resolver_match.namespaces %}bg-indigo-50 text-[#B8323C] border-indigo-200 dark:bg-indigo-500/10 dark:text-indigo-300 border dark:border-indigo-500/25{% else %}text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent{% endif %}">
                 <div class="w-10 h-10 flex items-center justify-center shrink-0">
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
@@ -154,7 +154,7 @@
             <!-- 4. ML Engine -->
             <a href="{% url 'ml_engine:index' %}" 
                title="4. Modélisation ML"
-               class="flex items-center h-10 rounded-lg font-medium text-sm transition-colors {% if 'ml_engine' in request.resolver_match.namespaces %}bg-indigo-500/10 text-indigo-300 border border-indigo-500/25{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent{% endif %}">
+               class="flex items-center h-10 rounded-lg font-medium text-sm transition-colors {% if 'ml_engine' in request.resolver_match.namespaces %}bg-indigo-50 text-[#B8323C] border-indigo-200 dark:bg-indigo-500/10 dark:text-indigo-300 border dark:border-indigo-500/25{% else %}text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent{% endif %}">
                 <div class="w-10 h-10 flex items-center justify-center shrink-0">
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
@@ -166,7 +166,7 @@
             <!-- 5. Diagnostics -->
             <a href="{% url 'model_viz:index' %}" 
                title="5. Diagnostics & Visualisation"
-               class="flex items-center h-10 rounded-lg font-medium text-sm transition-colors {% if 'model_viz' in request.resolver_match.namespaces %}bg-indigo-500/10 text-indigo-300 border border-indigo-500/25{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent{% endif %}">
+               class="flex items-center h-10 rounded-lg font-medium text-sm transition-colors {% if 'model_viz' in request.resolver_match.namespaces %}bg-indigo-50 text-[#B8323C] border-indigo-200 dark:bg-indigo-500/10 dark:text-indigo-300 border dark:border-indigo-500/25{% else %}text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent{% endif %}">
                 <div class="w-10 h-10 flex items-center justify-center shrink-0">
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />
@@ -178,7 +178,7 @@
             <!-- 6. Export & Inference -->
             <a href="{% url 'export_inference:index' %}" 
                title="6. Export & Inférence"
-               class="flex items-center h-10 rounded-lg font-medium text-sm transition-colors {% if 'export_inference' in request.resolver_match.namespaces %}bg-indigo-500/10 text-indigo-300 border border-indigo-500/25{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent{% endif %}">
+               class="flex items-center h-10 rounded-lg font-medium text-sm transition-colors {% if 'export_inference' in request.resolver_match.namespaces %}bg-indigo-50 text-[#B8323C] border-indigo-200 dark:bg-indigo-500/10 dark:text-indigo-300 border dark:border-indigo-500/25{% else %}text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent{% endif %}">
                 <div class="w-10 h-10 flex items-center justify-center shrink-0">
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4" />
@@ -189,31 +189,31 @@
 
             <!-- Section Administration (Admin Only) -->
             {% if request.user.is_staff or request.user.is_superuser %}
-            <div x-show="sidebarOpen" class="sidebar-open-only pt-4 pb-1 px-1 text-[9px] font-semibold tracking-label text-rose-400 uppercase flex items-center justify-between whitespace-nowrap">
+            <div x-show="sidebarOpen" class="sidebar-open-only pt-4 pb-1 px-1 text-[9px] font-semibold tracking-label text-rose-700 dark:text-rose-400 uppercase flex items-center justify-between whitespace-nowrap">
                 <span>Administration</span>
-                <span class="h-1.5 w-1.5 rounded-full bg-rose-500 animate-pulse"></span>
+                <span class="h-1.5 w-1.5 rounded-full bg-rose-600 dark:bg-rose-500 animate-pulse"></span>
             </div>
             <div x-show="!sidebarOpen" class="sidebar-closed-only my-2 border-t border-slate-800/60"></div>
 
             <!-- Option 1 : Gestion des Utilisateurs -->
             <a href="{% url 'accounts:admin_users' %}" 
                title="Gestion des Utilisateurs"
-               class="flex items-center h-10 rounded-lg font-medium text-sm transition-colors {% if 'admin_users' in request.resolver_match.url_name %}bg-rose-500/10 text-rose-300 border border-rose-500/25{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent{% endif %}">
+               class="flex items-center h-10 rounded-lg font-medium text-sm transition-colors {% if 'admin_users' in request.resolver_match.url_name %}bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-300 border dark:border-rose-500/25{% else %}text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent{% endif %}">
                 <div class="w-10 h-10 flex items-center justify-center shrink-0">
-                    <svg class="w-5 h-5 text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg class="w-5 h-5 text-rose-600 dark:text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
                     </svg>
                 </div>
                 <span x-show="sidebarOpen" class="sidebar-open-only truncate whitespace-nowrap ml-2 text-sm">Gestion Utilisateurs</span>
-                <span x-show="sidebarOpen" class="sidebar-open-only ml-auto px-1.5 py-0.5 text-[9px] bg-rose-950/80 border border-rose-500/30 text-rose-300 rounded font-mono">Admin</span>
+                <span x-show="sidebarOpen" class="sidebar-open-only ml-auto px-1.5 py-0.5 text-[9px] bg-rose-50 border-rose-200 text-rose-700 dark:bg-rose-950/80 border dark:border-rose-500/30 dark:text-rose-300 rounded font-mono">Admin</span>
             </a>
 
             <!-- Option 2 : Django Admin Rapide -->
             <a href="{% url 'admin:index' %}" target="_blank"
                title="Panneau d'administration Django"
-               class="flex items-center h-10 rounded-lg font-medium text-sm text-slate-400 hover:text-amber-300 hover:bg-slate-800/60 border border-transparent transition-colors">
+               class="flex items-center h-10 rounded-lg font-medium text-sm text-slate-600 dark:text-slate-400 hover:text-amber-700 dark:hover:text-amber-300 hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent transition-colors">
                 <div class="w-10 h-10 flex items-center justify-center shrink-0">
-                    <svg class="w-5 h-5 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <svg class="w-5 h-5 text-amber-600 dark:text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
                     </svg>
                 </div>
@@ -230,7 +230,7 @@
             <!-- Documentation / Tutorials -->
             <a href="{% url 'docs_tutorials:index' %}" 
                title="Documentation & Wiki"
-               class="flex items-center h-10 rounded-lg font-medium text-sm transition-colors {% if 'docs_tutorials' in request.resolver_match.namespaces %}bg-indigo-500/10 text-indigo-300 border border-indigo-500/25{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent{% endif %}">
+               class="flex items-center h-10 rounded-lg font-medium text-sm transition-colors {% if 'docs_tutorials' in request.resolver_match.namespaces %}bg-indigo-50 text-[#B8323C] border-indigo-200 dark:bg-indigo-500/10 dark:text-indigo-300 border dark:border-indigo-500/25{% else %}text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/60 border border-transparent{% endif %}">
                 <div class="w-10 h-10 flex items-center justify-center shrink-0">
                     <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
@@ -241,8 +241,10 @@
         </nav>
     </div>
 
+    <!-- Footer fixe en bas de Sidebar (Thème + Carte Utilisateur) -->
+    <div class="shrink-0">
     <!-- Sélecteur de Thème Sombre / Clair (Pied de Sidebar) -->
-    <div class="px-5 py-2.5 border-t border-slate-800/80 bg-[#0f0e0e] shrink-0">
+    <div class="px-5 py-2.5 border-t border-slate-800/80 bg-[#0f0e0e]">
         <!-- État OUVERT : Ligne complète avec icône, titre et switch interactif -->
         <div x-show="sidebarOpen" class="sidebar-open-only flex items-center justify-between h-10">
             <button type="button" 
@@ -302,7 +304,7 @@
     </div>
 
     <!-- Carte Utilisateur en Pied de Sidebar -->
-    <div class="px-5 py-3 border-t border-slate-800/80 bg-[#141312] shrink-0">
+    <div class="px-5 py-3 border-t border-slate-800/80 bg-[#141312]">
         {% if request.user.is_authenticated %}
             <!-- État OUVERT : Avatar + Identité + Déconnexion sur la même ligne -->
             <div x-show="sidebarOpen" class="sidebar-open-only flex items-center justify-between h-10">
@@ -317,7 +319,7 @@
                         <span class="text-xs font-semibold text-slate-200 truncate group-hover:text-white transition-colors">
                             {{ request.user.get_full_name|default:request.user.username }}
                         </span>
-                        <span class="text-[9px] font-mono tracking-wider uppercase truncate {% if is_admin %}text-rose-400{% else %}text-indigo-400{% endif %}">
+                        <span class="text-[9px] font-mono tracking-wider uppercase truncate {% if is_admin %}text-rose-700 dark:text-rose-400{% else %}text-[#B8323C] dark:text-indigo-400{% endif %}">
                             {{ user_role_label }}
                         </span>
                     </div>
@@ -371,5 +373,6 @@
                 </a>
             </div>
         {% endif %}
+    </div>
     </div>
 </aside>

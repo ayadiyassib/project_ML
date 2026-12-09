@@ -101,18 +101,18 @@
          x-init="$nextTick(() => window.mlCharts && mlCharts.render())"
          class="space-y-5">
 
-        <nav class="flex items-center gap-1 border-b border-slate-800 overflow-x-auto" role="tablist">
+        <nav class="flex items-center gap-1 border-b border-slate-200 dark:border-slate-800 overflow-x-auto" role="tablist">
             <button type="button" role="tab" @click="go('overview')" :aria-selected="tab === 'overview'"
-                    :class="tab === 'overview' ? 'text-paper border-indigo-500' : 'text-slate-400 border-transparent hover:text-slate-200'"
+                    :class="tab === 'overview' ? 'text-slate-900 dark:text-paper border-[#B8323C] dark:border-indigo-500' : 'text-slate-500 dark:text-slate-400 border-transparent hover:text-slate-900 dark:hover:text-slate-200'"
                     class="px-4 py-2.5 text-xs font-medium border-b-2 -mb-px whitespace-nowrap transition-colors">Vue d'ensemble</button>
             <button type="button" role="tab" @click="go('univariate')" :aria-selected="tab === 'univariate'"
-                    :class="tab === 'univariate' ? 'text-paper border-indigo-500' : 'text-slate-400 border-transparent hover:text-slate-200'"
+                    :class="tab === 'univariate' ? 'text-slate-900 dark:text-paper border-[#B8323C] dark:border-indigo-500' : 'text-slate-500 dark:text-slate-400 border-transparent hover:text-slate-900 dark:hover:text-slate-200'"
                     class="px-4 py-2.5 text-xs font-medium border-b-2 -mb-px whitespace-nowrap transition-colors">Distributions</button>
             <button type="button" role="tab" @click="go('correlation')" :aria-selected="tab === 'correlation'"
-                    :class="tab === 'correlation' ? 'text-paper border-indigo-500' : 'text-slate-400 border-transparent hover:text-slate-200'"
+                    :class="tab === 'correlation' ? 'text-slate-900 dark:text-paper border-[#B8323C] dark:border-indigo-500' : 'text-slate-500 dark:text-slate-400 border-transparent hover:text-slate-900 dark:hover:text-slate-200'"
                     class="px-4 py-2.5 text-xs font-medium border-b-2 -mb-px whitespace-nowrap transition-colors">Corrélations</button>
             <button type="button" role="tab" @click="go('scatter')" :aria-selected="tab === 'scatter'"
-                    :class="tab === 'scatter' ? 'text-paper border-indigo-500' : 'text-slate-400 border-transparent hover:text-slate-200'"
+                    :class="tab === 'scatter' ? 'text-slate-900 dark:text-paper border-[#B8323C] dark:border-indigo-500' : 'text-slate-500 dark:text-slate-400 border-transparent hover:text-slate-900 dark:hover:text-slate-200'"
                     class="px-4 py-2.5 text-xs font-medium border-b-2 -mb-px whitespace-nowrap transition-colors">Nuages de points</button>
         </nav>
 
@@ -127,23 +127,23 @@
                     </div>
                     <ul class="space-y-2 max-h-[560px] overflow-y-auto pr-1">
                         {% for insight in insights %}
-                        <li class="flex gap-2.5 p-2.5 rounded-lg border border-slate-800 bg-slate-900/30">
+                        <li class="flex gap-2.5 p-2.5 rounded-lg border {% if insight.level == 'critical' %}bg-rose-50/70 border-rose-200 dark:bg-slate-900/30 dark:border-slate-800{% elif insight.level == 'warning' %}bg-amber-50/70 border-amber-200 dark:bg-slate-900/30 dark:border-slate-800{% else %}bg-slate-50 border-slate-200 dark:bg-slate-900/30 dark:border-slate-800{% endif %}">
                             {% if insight.level == 'critical' %}
-                            <span class="shrink-0 mt-0.5 w-4 h-4 rounded-full bg-rose-500/15 text-rose-300 flex items-center justify-center" title="Critique"><svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"/></svg></span>
+                            <span class="shrink-0 mt-0.5 w-4 h-4 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300 flex items-center justify-center" title="Critique"><svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"/></svg></span>
                             {% elif insight.level == 'warning' %}
-                            <span class="shrink-0 mt-0.5 w-4 h-4 rounded-full bg-amber-500/15 text-amber-300 flex items-center justify-center" title="Attention"><svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-width="3" d="M12 7v6m0 4h.01"/></svg></span>
+                            <span class="shrink-0 mt-0.5 w-4 h-4 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300 flex items-center justify-center" title="Attention"><svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-width="3" d="M12 7v6m0 4h.01"/></svg></span>
                             {% else %}
-                            <span class="shrink-0 mt-0.5 w-4 h-4 rounded-full bg-blue-500/15 text-blue-300 flex items-center justify-center" title="Information"><svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-width="3" d="M12 11v6m0-10h.01"/></svg></span>
+                            <span class="shrink-0 mt-0.5 w-4 h-4 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300 flex items-center justify-center" title="Information"><svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-width="3" d="M12 11v6m0-10h.01"/></svg></span>
                             {% endif %}
                             <span class="min-w-0">
-                                <span class="block text-[11px] font-medium text-slate-200">{{ insight.title }}</span>
-                                <span class="block text-[10px] text-slate-400 mt-0.5 leading-relaxed">{{ insight.text }}</span>
+                                <span class="block text-[11px] font-medium text-[#1E293B] dark:text-slate-200">{{ insight.title }}</span>
+                                <span class="block text-[10px] text-slate-600 dark:text-slate-400 mt-0.5 leading-relaxed">{{ insight.text }}</span>
                             </span>
                         </li>
                         {% empty %}
-                        <li class="flex gap-2.5 p-3 rounded-lg border border-emerald-500/20 bg-emerald-500/[0.04]">
-                            <svg class="w-4 h-4 text-emerald-300 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                            <span class="text-[11px] text-slate-300">Aucun signal d'alerte : données complètes, sans doublon ni asymétrie marquée.</span>
+                        <li class="flex gap-2.5 p-3 rounded-lg border border-emerald-200 bg-emerald-50/70 dark:border-emerald-500/20 dark:bg-emerald-500/[0.04]">
+                            <svg class="w-4 h-4 text-emerald-700 dark:text-emerald-300 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                            <span class="text-[11px] text-[#1E293B] dark:text-slate-300">Aucun signal d'alerte : données complètes, sans doublon ni asymétrie marquée.</span>
                         </li>
                         {% endfor %}
                     </ul>
@@ -307,13 +307,13 @@
                   class="bg-[#1b1918] border border-slate-800 rounded-2xl px-5 py-4 flex flex-wrap items-center gap-4">
                 <fieldset class="flex items-center gap-1 p-1 rounded-lg border border-slate-800 bg-slate-900/40">
                     <legend class="sr-only">Méthode</legend>
-                    <label class="cursor-pointer">
+                    <label class="relative cursor-pointer">
                         <input type="radio" name="method" value="pearson" class="peer sr-only" checked>
-                        <span class="block px-3 py-1.5 rounded-md text-[11px] text-slate-400 peer-checked:bg-indigo-500/15 peer-checked:text-indigo-200 peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-500/40">Pearson</span>
+                        <span class="block px-3 py-1.5 rounded-md text-[11px] text-slate-600 dark:text-slate-400 peer-checked:bg-[#B8323C]/10 dark:peer-checked:bg-indigo-500/15 peer-checked:text-[#B8323C] dark:peer-checked:text-indigo-200 peer-checked:font-semibold peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-500/40">Pearson</span>
                     </label>
-                    <label class="cursor-pointer">
+                    <label class="relative cursor-pointer">
                         <input type="radio" name="method" value="spearman" class="peer sr-only">
-                        <span class="block px-3 py-1.5 rounded-md text-[11px] text-slate-400 peer-checked:bg-indigo-500/15 peer-checked:text-indigo-200 peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-500/40">Spearman</span>
+                        <span class="block px-3 py-1.5 rounded-md text-[11px] text-slate-600 dark:text-slate-400 peer-checked:bg-[#B8323C]/10 dark:peer-checked:bg-indigo-500/15 peer-checked:text-[#B8323C] dark:peer-checked:text-indigo-200 peer-checked:font-semibold peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-500/40">Spearman</span>
                     </label>
                 </fieldset>
                 <input type="hidden" name="mask" value="0">
@@ -400,5 +400,6 @@
 {% endblock %}
 
 {% block extra_scripts %}
+<script src="{% static 'vendor/plotly.min.js' %}"></script>
 <script src="{% static 'js/ml_charts.js' %}"></script>
 {% endblock %}

@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="fr" class="dark" x-data="{ 
     currentTheme: (function() {
@@ -43,13 +44,13 @@
         })();
     </script>
 
-    <!-- Google Fonts: Shippori Mincho (display) + Noto Sans JP (body) + JetBrains Mono -->
+    <!-- Google Fonts (non-blocking async load) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;700&family=Noto+Sans+JP:wght@300;400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500;600;700&family=Noto+Sans+JP:wght@300;400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 
-    <!-- Tailwind CSS (CDN standalone with Omakase config) -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tailwind CSS (local static standalone with Omakase config) -->
+    <script src="{% static 'vendor/tailwindcss.js' %}"></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -96,9 +97,9 @@
         };
     </script>
 
-    <!-- HTMX and Alpine.js -->
-    <script src="https://unpkg.com/htmx.org@1.9.12"></script>
-    <script defer src="https://unpkg.com/alpinejs@3.13.10/dist/cdn.min.js"></script>
+    <!-- HTMX and Alpine.js (local static) -->
+    <script src="{% static 'vendor/htmx.min.js' %}"></script>
+    <script defer src="{% static 'vendor/alpine.min.js' %}"></script>
 
     <style>
         [x-cloak] { display: none !important; }

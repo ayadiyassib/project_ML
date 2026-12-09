@@ -11,7 +11,7 @@
 
         {% if record.numeric and not record.numeric.empty %}
         {% with s=record.numeric %}
-        <dl class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-px bg-slate-800/70 border border-slate-800 rounded-xl overflow-hidden">
+        <dl class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-px bg-slate-200 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
             <div class="bg-[#1b1918] p-3"><dt class="text-[9px] uppercase tracking-label text-slate-500">Moyenne</dt><dd class="font-mono text-sm text-paper mt-1">{{ s.mean|floatformat:3 }}</dd></div>
             <div class="bg-[#1b1918] p-3"><dt class="text-[9px] uppercase tracking-label text-slate-500">Médiane</dt><dd class="font-mono text-sm text-paper mt-1">{{ s.median|floatformat:3 }}</dd></div>
             <div class="bg-[#1b1918] p-3"><dt class="text-[9px] uppercase tracking-label text-slate-500">Écart-type</dt><dd class="font-mono text-sm text-paper mt-1">{{ s.std|floatformat:3 }}</dd></div>
@@ -27,7 +27,7 @@
                 <dd class="text-sm text-paper mt-1">
                     {% if s.normality %}
                     <span class="font-mono">p = {{ s.normality.p_value|floatformat:4 }}</span>
-                    <span class="text-[10px] {% if s.normality.is_normal %}text-emerald-300{% else %}text-amber-300{% endif %}">· {% if s.normality.is_normal %}compatible normale{% else %}non normale (α = 5 %){% endif %}</span>
+                    <span class="text-[10px] font-medium {% if s.normality.is_normal %}text-emerald-700 dark:text-emerald-300{% else %}text-amber-700 dark:text-amber-300{% endif %}">· {% if s.normality.is_normal %}compatible normale{% else %}non normale (α = 5 %){% endif %}</span>
                     {% else %}<span class="text-[11px] text-slate-500">Test non applicable</span>{% endif %}
                 </dd>
             </div>
@@ -35,7 +35,7 @@
         {% endwith %}
         {% elif record.categorical and not record.categorical.empty %}
         {% with s=record.categorical %}
-        <dl class="grid grid-cols-2 sm:grid-cols-5 gap-px bg-slate-800/70 border border-slate-800 rounded-xl overflow-hidden">
+        <dl class="grid grid-cols-2 sm:grid-cols-5 gap-px bg-slate-200 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
             <div class="bg-[#1b1918] p-3"><dt class="text-[9px] uppercase tracking-label text-slate-500">Modalités</dt><dd class="font-mono text-sm text-paper mt-1">{{ record.unique }}</dd></div>
             <div class="bg-[#1b1918] p-3"><dt class="text-[9px] uppercase tracking-label text-slate-500">Mode</dt><dd class="font-mono text-sm text-paper mt-1 truncate" title="{{ s.mode }}">{{ s.mode }}</dd></div>
             <div class="bg-[#1b1918] p-3"><dt class="text-[9px] uppercase tracking-label text-slate-500">Part du mode</dt><dd class="font-mono text-sm text-paper mt-1">{{ s.mode_pct|floatformat:1 }}%</dd></div>

@@ -11,7 +11,7 @@ from django.http import FileResponse, HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_GET, require_POST
 
-from apps.datasets.state import get_active_dataset
+from apps.datasets.state import current_state, get_active_dataset, update_state
 from apps.preprocessing.services import load_prepared
 from apps.ml_engine.services import load_latest_model, load_latest_result, load_leaderboard
 from apps.export_inference.exporter import (
@@ -61,6 +61,8 @@ def index_view(request: HttpRequest) -> HttpResponse:
     """Main hub for exports, playground, and audit report."""
     dataset = get_active_dataset(request)
     context = _build_context(request, dataset)
+    if context["has_model"] and (current_state(request).get("active_step") or 1) < 6:
+        update_state(request, active_step=6)
     return render(request, "export_inference/index.html", context)
 
 

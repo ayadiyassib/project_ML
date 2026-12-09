@@ -9,6 +9,7 @@ from typing import Any, Dict, Optional
 from django.contrib import messages
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.accounts.models import UserActivityLog
@@ -27,7 +28,12 @@ from apps.ml_engine.services import (
 )
 
 
-def _build_context(request: HttpRequest, dataset, selected_key: Optional[str] = None) -> Dict[str, Any]:
+def _build_context(
+    request: HttpRequest,
+    dataset,
+    selected_key: Optional[str] = None,
+    selected_cv_folds: int = 5,
+) -> Dict[str, Any]:
     """Helper to assemble full rendering context for the ML training interface."""
     prepared = load_prepared(dataset) if dataset else None
     task_type = prepared.task_type if prepared else None
@@ -60,6 +66,7 @@ def _build_context(request: HttpRequest, dataset, selected_key: Optional[str] = 
         "latest_result": latest_result,
         "leaderboard": leaderboard,
         "cv_folds_options": [3, 5, 10],
+        "selected_cv_folds": selected_cv_folds,
     }
 
 
@@ -90,7 +97,7 @@ def index_view(request: HttpRequest) -> HttpResponse:
 def params_view(request: HttpRequest) -> HttpResponse:
     """HTMX endpoint to return the dynamic hyperparameter controls for a selected algorithm."""
     dataset = get_active_dataset(request)
-    algo_key = request.GET.get("algo")
+    algo_key = request.GET.get("algo_key") or request.GET.get("algo")
 
     prepared = load_prepared(dataset) if dataset else None
     task_type = prepared.task_type if prepared else "classification"
@@ -115,14 +122,23 @@ def params_view(request: HttpRequest) -> HttpResponse:
 @require_POST
 def train_view(request: HttpRequest) -> HttpResponse:
     """Execute model training, update session state, and return updated components."""
+    is_htmx = request.headers.get("HX-Request") == "true"
     dataset = get_active_dataset(request)
     if dataset is None:
         messages.error(request, "Aucun jeu de données actif.")
+        if is_htmx:
+            resp = HttpResponse(status=204)
+            resp["HX-Redirect"] = reverse("datasets:index")
+            return resp
         return redirect("datasets:index")
 
     prepared = load_prepared(dataset)
     if prepared is None:
         messages.error(request, "Veuillez d'abord exécuter le prétraitement à l'Étape 3.")
+        if is_htmx:
+            resp = HttpResponse(status=204)
+            resp["HX-Redirect"] = reverse("preprocessing:index")
+            return resp
         return redirect("preprocessing:index")
 
     algo_key = request.POST.get("algo_key")
@@ -178,15 +194,15 @@ def train_view(request: HttpRequest) -> HttpResponse:
 
     except (MLEngineError, ValueError, Exception) as exc:
         messages.error(request, f"Erreur lors de l'entraînement : {str(exc)}")
-        if request.headers.get("HX-Request") == "true":
-            context = _build_context(request, dataset, algo_key)
-            return render(request, "ml_engine/index.html", context)
+        if is_htmx:
+            context = _build_context(request, dataset, algo_key, selected_cv_folds=cv_folds)
+            return render(request, "ml_engine/_train_htmx.html", context)
         return redirect("ml_engine:index")
 
-    # If HTMX request, render the updated page or partials
-    if request.headers.get("HX-Request") == "true":
-        context = _build_context(request, dataset, algo_key)
-        return render(request, "ml_engine/index.html", context)
+    # If HTMX request, render only the main deck partial + OOB toast (never base.html)
+    if is_htmx:
+        context = _build_context(request, dataset, algo_key, selected_cv_folds=cv_folds)
+        return render(request, "ml_engine/_train_htmx.html", context)
 
     return redirect("ml_engine:index")
 

@@ -14,7 +14,7 @@ from django.shortcuts import redirect, render
 from django.views.decorators.http import require_GET
 
 from apps.datasets.services import DatasetError, load_dataframe
-from apps.datasets.state import clear_active_dataset, current_state, get_active_dataset
+from apps.datasets.state import clear_active_dataset, current_state, get_active_dataset, update_state
 from apps.eda import services
 from apps.eda.services import EDAError
 
@@ -55,6 +55,8 @@ def index_view(request: HttpRequest) -> HttpResponse:
         return render(request, "eda/index.html", {"title": PAGE_TITLE, "dataset": None})
 
     dataset, frame, target = loaded
+    if not current_state(request).get("eda_done"):
+        update_state(request, eda_done=True)
     overview = services.overview(dataset, frame, target)
     defaults = services.default_scatter_axes(dataset, frame, target)
     columns = [str(c) for c in frame.columns]

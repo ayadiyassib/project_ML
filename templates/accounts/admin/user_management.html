@@ -9,10 +9,10 @@
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
         <div>
             <div class="flex items-center space-x-3">
-                <h1 class="text-2xl font-bold font-display text-white">Gestion des Utilisateurs</h1>
-                <span class="px-2 py-0.5 text-xs font-mono rounded bg-rose-500/10 text-rose-300 border border-rose-500/30">Admin SaaS</span>
+                <h1 class="text-2xl font-bold font-display text-slate-900 dark:text-white">Gestion des Utilisateurs</h1>
+                <span class="px-2 py-0.5 text-xs font-mono rounded bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-300 border dark:border-rose-500/30">Admin SaaS</span>
             </div>
-            <p class="text-xs text-slate-400 mt-1">Supervisez les comptes enregistrés, attribuez des rôles et gérez les accès à la plateforme.</p>
+            <p class="text-xs text-slate-600 dark:text-slate-400 mt-1">Supervisez les comptes enregistrés, attribuez des rôles et gérez les accès à la plateforme.</p>
         </div>
 
         <button @click="createModalOpen = true" 
@@ -27,20 +27,20 @@
     <!-- Cartes KPIs Administrateur -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-[#1B1918] border border-[#2f2c2a] rounded-xl p-4 shadow">
-            <p class="text-[11px] font-mono text-slate-400 uppercase tracking-wider">Total Comptes</p>
-            <p class="text-2xl font-bold font-mono text-white mt-1">{{ kpis.total_users }}</p>
+            <p class="text-[11px] font-mono text-slate-600 dark:text-slate-400 uppercase tracking-wider">Total Comptes</p>
+            <p class="text-2xl font-bold font-mono text-slate-900 dark:text-white mt-1">{{ kpis.total_users }}</p>
         </div>
         <div class="bg-[#1B1918] border border-[#2f2c2a] rounded-xl p-4 shadow">
-            <p class="text-[11px] font-mono text-emerald-400 uppercase tracking-wider">Comptes Actifs</p>
-            <p class="text-2xl font-bold font-mono text-emerald-300 mt-1">{{ kpis.active_users }}</p>
+            <p class="text-[11px] font-mono text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">Comptes Actifs</p>
+            <p class="text-2xl font-bold font-mono text-emerald-700 dark:text-emerald-300 mt-1">{{ kpis.active_users }}</p>
         </div>
         <div class="bg-[#1B1918] border border-[#2f2c2a] rounded-xl p-4 shadow">
-            <p class="text-[11px] font-mono text-indigo-400 uppercase tracking-wider">Total Datasets</p>
-            <p class="text-2xl font-bold font-mono text-indigo-300 mt-1">{{ kpis.total_datasets }}</p>
+            <p class="text-[11px] font-mono text-[#B8323C] dark:text-indigo-400 uppercase tracking-wider">Total Datasets</p>
+            <p class="text-2xl font-bold font-mono text-[#98262f] dark:text-indigo-300 mt-1">{{ kpis.total_datasets }}</p>
         </div>
         <div class="bg-[#1B1918] border border-[#2f2c2a] rounded-xl p-4 shadow">
-            <p class="text-[11px] font-mono text-purple-400 uppercase tracking-wider">Modèles Entraînés</p>
-            <p class="text-2xl font-bold font-mono text-purple-300 mt-1">{{ kpis.total_models }}</p>
+            <p class="text-[11px] font-mono text-amber-700 dark:text-purple-400 uppercase tracking-wider">Modèles Entraînés</p>
+            <p class="text-2xl font-bold font-mono text-amber-700 dark:text-purple-300 mt-1">{{ kpis.total_models }}</p>
         </div>
     </div>
 

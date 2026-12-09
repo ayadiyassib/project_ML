@@ -10,53 +10,16 @@
 
     <!-- Stepper Navigation (n8n Style) -->
     <nav class="hidden lg:flex items-center space-x-1.5 bg-slate-900/90 border border-slate-800/90 px-3.5 py-1.5 rounded-xl">
-        
-        <!-- Step 1: Dataset -->
-        <a href="{% url 'datasets:index' %}" 
-           class="flex items-center space-x-1.5 text-xs font-medium px-2 py-1 rounded-lg transition-colors {% if current_step == 1 %}bg-indigo-600 text-white{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
-            <span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold {% if current_step == 1 %}bg-white/20 text-white{% else %}bg-slate-800 text-slate-400{% endif %}">1</span>
-            <span>Dataset</span>
+        {% for step in stepper_steps %}
+        <a href="{% url step.url_name %}"
+           class="flex items-center space-x-1.5 text-xs font-medium px-2 py-1 rounded-lg transition-colors {% if step.is_active %}bg-indigo-600 text-white{% elif step.is_completed %}text-slate-200 hover:text-white hover:bg-slate-800/50{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
+            <span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold {% if step.is_active %}bg-white/20 text-white{% elif step.is_completed %}bg-emerald-500/20 text-emerald-400 border border-emerald-500/30{% else %}bg-slate-800 text-slate-400{% endif %}">{{ step.num }}</span>
+            <span>{{ step.label }}</span>
         </a>
+        {% if not forloop.last %}
         <span class="text-slate-600 text-xs font-mono">&rarr;</span>
-
-        <!-- Step 2: EDA -->
-        <a href="{% url 'eda:index' %}" 
-           class="flex items-center space-x-1.5 text-xs font-medium px-2 py-1 rounded-lg transition-colors {% if current_step == 2 %}bg-indigo-600 text-white{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
-            <span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold {% if current_step == 2 %}bg-white/20 text-white{% else %}bg-slate-800 text-slate-400{% endif %}">2</span>
-            <span>EDA</span>
-        </a>
-        <span class="text-slate-600 text-xs font-mono">&rarr;</span>
-
-        <!-- Step 3: Preprocessing -->
-        <a href="{% url 'preprocessing:index' %}" 
-           class="flex items-center space-x-1.5 text-xs font-medium px-2 py-1 rounded-lg transition-colors {% if current_step == 3 %}bg-indigo-600 text-white{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
-            <span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold {% if current_step == 3 %}bg-white/20 text-white{% else %}bg-slate-800 text-slate-400{% endif %}">3</span>
-            <span>Prétraitement</span>
-        </a>
-        <span class="text-slate-600 text-xs font-mono">&rarr;</span>
-
-        <!-- Step 4: ML Models -->
-        <a href="{% url 'ml_engine:index' %}" 
-           class="flex items-center space-x-1.5 text-xs font-medium px-2 py-1 rounded-lg transition-colors {% if current_step == 4 %}bg-indigo-600 text-white{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
-            <span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold {% if current_step == 4 %}bg-white/20 text-white{% else %}bg-slate-800 text-slate-400{% endif %}">4</span>
-            <span>Modélisation</span>
-        </a>
-        <span class="text-slate-600 text-xs font-mono">&rarr;</span>
-
-        <!-- Step 5: Diagnostics -->
-        <a href="{% url 'model_viz:index' %}" 
-           class="flex items-center space-x-1.5 text-xs font-medium px-2 py-1 rounded-lg transition-colors {% if current_step == 5 %}bg-indigo-600 text-white{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
-            <span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold {% if current_step == 5 %}bg-white/20 text-white{% else %}bg-slate-800 text-slate-400{% endif %}">5</span>
-            <span>Évaluation</span>
-        </a>
-        <span class="text-slate-600 text-xs font-mono">&rarr;</span>
-
-        <!-- Step 6: Export & Inference -->
-        <a href="{% url 'export_inference:index' %}" 
-           class="flex items-center space-x-1.5 text-xs font-medium px-2 py-1 rounded-lg transition-colors {% if current_step == 6 %}bg-indigo-600 text-white{% else %}text-slate-400 hover:text-slate-200 hover:bg-slate-800/50{% endif %}">
-            <span class="w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold {% if current_step == 6 %}bg-white/20 text-white{% else %}bg-slate-800 text-slate-400{% endif %}">6</span>
-            <span>Inférence</span>
-        </a>
+        {% endif %}
+        {% endfor %}
     </nav>
 
     <!-- Right Quick Actions -->
@@ -120,29 +83,29 @@
                  class="absolute right-0 mt-2 w-56 bg-[#1B1918] border border-[#2f2c2a] rounded-xl shadow-2xl py-1.5 z-50 divide-y divide-slate-800">
                 
                 <div class="px-4 py-2.5">
-                    <p class="text-xs font-semibold text-white">{{ request.user.get_full_name|default:request.user.username }}</p>
-                    <p class="text-[11px] text-slate-400 truncate">{{ request.user.email }}</p>
-                    <span class="inline-block mt-1 px-1.5 py-0.5 text-[9px] font-mono rounded {% if is_admin %}bg-rose-500/15 text-rose-300 border border-rose-500/30{% else %}bg-indigo-500/15 text-indigo-300 border border-indigo-500/30{% endif %}">
+                    <p class="text-xs font-semibold text-slate-900 dark:text-white">{{ request.user.get_full_name|default:request.user.username }}</p>
+                    <p class="text-[11px] text-slate-600 dark:text-slate-400 truncate">{{ request.user.email }}</p>
+                    <span class="inline-block mt-1 px-1.5 py-0.5 text-[9px] font-mono rounded {% if is_admin %}bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 border dark:border-rose-500/30{% else %}bg-indigo-50 text-[#B8323C] border-indigo-200 dark:bg-indigo-500/15 dark:text-indigo-300 border dark:border-indigo-500/30{% endif %}">
                         {{ user_role_label }}
                     </span>
                 </div>
 
                 <div class="py-1">
-                    <a href="{% url 'accounts:profile' %}" class="flex items-center px-4 py-2 text-xs text-slate-300 hover:text-white hover:bg-slate-800/60">
-                        <svg class="w-3.5 h-3.5 mr-2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <a href="{% url 'accounts:profile' %}" class="flex items-center px-4 py-2 text-xs text-slate-700 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60">
+                        <svg class="w-3.5 h-3.5 mr-2 text-slate-500 dark:text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                         </svg>
                         Mon Profil & Paramètres
                     </a>
                     {% if is_admin %}
-                    <a href="{% url 'accounts:admin_users' %}" class="flex items-center px-4 py-2 text-xs text-rose-300 hover:bg-slate-800/60">
-                        <svg class="w-3.5 h-3.5 mr-2 text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <a href="{% url 'accounts:admin_users' %}" class="flex items-center px-4 py-2 text-xs font-medium text-rose-700 dark:text-rose-300 hover:bg-rose-50/70 dark:hover:bg-slate-800/60">
+                        <svg class="w-3.5 h-3.5 mr-2 text-rose-600 dark:text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
                         </svg>
                         Gestion Utilisateurs
                     </a>
-                    <a href="{% url 'admin:index' %}" target="_blank" class="flex items-center px-4 py-2 text-xs text-amber-300 hover:bg-slate-800/60">
-                        <svg class="w-3.5 h-3.5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <a href="{% url 'admin:index' %}" target="_blank" class="flex items-center px-4 py-2 text-xs font-medium text-amber-700 dark:text-amber-300 hover:bg-amber-50/70 dark:hover:bg-slate-800/60">
+                        <svg class="w-3.5 h-3.5 mr-2 text-amber-600 dark:text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
                         </svg>
                         Panneau /admin
@@ -152,7 +115,7 @@
 
                 <div class="py-1">
                     <button type="button" @click="$dispatch('open-logout-modal'); userMenuOpen = false;"
-                            class="w-full flex items-center px-4 py-2 text-xs text-rose-400 hover:bg-rose-950/20">
+                            class="w-full flex items-center px-4 py-2 text-xs font-medium text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/20">
                         <svg class="w-3.5 h-3.5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
                         </svg>
