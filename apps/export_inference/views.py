@@ -4,11 +4,12 @@ Views for Model Export, Predictions Export, and Live Inference (Step 6 of ML Stu
 
 from __future__ import annotations
 
-import os
+import logging
 from typing import Any, Dict
 from django.contrib import messages
 from django.http import FileResponse, HttpRequest, HttpResponse
 from django.shortcuts import redirect, render
+from django.utils.html import escape
 from django.views.decorators.http import require_GET, require_POST
 
 from apps.datasets.state import current_state, get_active_dataset, update_state
@@ -22,6 +23,16 @@ from apps.export_inference.exporter import (
 )
 from apps.export_inference.predictor import get_feature_input_schema, predict_from_inputs
 from apps.export_inference.pdf_generator import generate_pdf_report_response
+
+logger = logging.getLogger(__name__)
+
+
+def _error_fragment(message: str) -> HttpResponse:
+    """Return a safe HTMX error card (message is escaped)."""
+    return HttpResponse(
+        '<div class="p-4 text-xs text-rose-400 bg-rose-950/40 rounded-xl border border-rose-900">'
+        f"{escape(message)}</div>"
+    )
 
 
 def _build_context(request: HttpRequest, dataset) -> Dict[str, Any]:
@@ -78,8 +89,12 @@ def download_model_view(request: HttpRequest) -> HttpResponse:
         file_path = export_model_joblib(dataset)
         response = FileResponse(open(file_path, "rb"), as_attachment=True, filename=file_path.name)
         return response
-    except (ExportError, Exception) as exc:
+    except ExportError as exc:
         messages.error(request, f"Échec de l'export du modèle : {exc}")
+        return redirect("export_inference:index")
+    except Exception:
+        logger.exception("Export .joblib impossible (dataset=%s)", getattr(dataset, "pk", None))
+        messages.error(request, "Échec de l'export du modèle. Consultez les journaux du serveur.")
         return redirect("export_inference:index")
 
 
@@ -95,8 +110,12 @@ def download_predictions_view(request: HttpRequest) -> HttpResponse:
         csv_path = generate_predictions_csv(dataset)
         response = FileResponse(open(csv_path, "rb"), as_attachment=True, filename=csv_path.name)
         return response
-    except (ExportError, Exception) as exc:
+    except ExportError as exc:
         messages.error(request, f"Échec de l'export des prédictions : {exc}")
+        return redirect("export_inference:index")
+    except Exception:
+        logger.exception("Export CSV des prédictions impossible (dataset=%s)", getattr(dataset, "pk", None))
+        messages.error(request, "Échec de l'export des prédictions. Consultez les journaux du serveur.")
         return redirect("export_inference:index")
 
 
@@ -114,8 +133,13 @@ def predict_view(request: HttpRequest) -> HttpResponse:
             "export_inference/_prediction_result.html",
             {"prediction_result": result},
         )
-    except Exception as exc:
-        return HttpResponse(f'<div class="p-4 text-xs text-rose-400 bg-rose-950/40 rounded-xl border border-rose-900">Erreur lors de la prédiction : {exc}</div>')
+    except ExportError as exc:
+        return _error_fragment(f"Erreur lors de la prédiction : {exc}")
+    except Exception:
+        logger.exception("Prédiction en direct impossible (dataset=%s)", getattr(dataset, "pk", None))
+        return _error_fragment(
+            "Erreur lors de la prédiction. Vérifiez les champs saisis ou réentraînez le modèle."
+        )
 
 
 @require_GET
@@ -128,6 +152,10 @@ def download_pdf_view(request: HttpRequest) -> HttpResponse:
 
     try:
         return generate_pdf_report_response(dataset)
-    except Exception as exc:
+    except ExportError as exc:
         messages.error(request, f"Échec de génération du rapport PDF : {exc}")
+        return redirect("export_inference:index")
+    except Exception:
+        logger.exception("Génération PDF impossible (dataset=%s)", getattr(dataset, "pk", None))
+        messages.error(request, "Échec de génération du rapport PDF. Consultez les journaux du serveur.")
         return redirect("export_inference:index")

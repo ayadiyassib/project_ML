@@ -116,6 +116,40 @@ class ExporterTests(TestCase):
         self.assertIn("is_correct", df_preds.columns)
         self.assertGreater(len(df_preds), 0)
 
+    def test_predictions_csv_keeps_one_file_per_run(self):
+        """Each training run keeps its own predictions CSV (no overwrite)."""
+        first_path = generate_predictions_csv(self.dataset)
+
+        train_model_for_dataset(
+            dataset=self.dataset,
+            algo_key="random_forest",
+            params={"n_estimators": 10, "max_depth": 3},
+            cv_folds=2,
+        )
+        second_path = generate_predictions_csv(self.dataset)
+
+        self.assertNotEqual(first_path, second_path)
+        self.assertTrue(first_path.exists())
+        self.assertTrue(second_path.exists())
+        self.assertTrue((first_path.parent / "predictions.csv").exists())
+
+    def test_export_refuses_incoherent_preprocessing(self):
+        """A model trained on another feature set must not be packaged silently."""
+        from apps.export_inference.exporter import ExportError
+
+        incoherent = PreprocessingConfig(
+            target="target",
+            features=["age", "income"],
+            task_type="classification",
+            test_size=0.25,
+            random_state=42,
+        )
+        prep_services.prepare(self.dataset, incoherent)
+
+        with self.assertRaises(ExportError) as ctx:
+            get_standalone_pipeline(self.dataset)
+        self.assertIn("Réentraînez", str(ctx.exception))
+
     def test_download_views(self):
         """Test HTTP download endpoints for model and CSV."""
         session = self.client.session
@@ -199,3 +233,70 @@ class ExporterTests(TestCase):
         self.assertContains(res, "Prédictions du Jeu de Test")
         self.assertContains(res, "Bac à Sable")
         self.assertContains(res, "Consommation du Pipeline en Python")
+
+    def test_clustering_predictions_csv(self):
+        """Clustering export uses labels_ without the eager-default bug."""
+        csv_data = (
+            "x1,x2\n"
+            "1.0,1.1\n1.2,1.0\n0.9,1.3\n1.1,0.9\n"
+            "5.0,5.1\n5.2,5.0\n4.9,5.3\n5.1,4.9\n"
+            "9.0,9.1\n9.2,9.0\n8.9,9.3\n9.1,8.9\n"
+        )
+        upload = SimpleUploadedFile("blobs.csv", csv_data.encode("utf-8"), content_type="text/csv")
+        dataset = Dataset.objects.create(name="Blobs", file=upload, n_rows=12, n_cols=2)
+
+        config = PreprocessingConfig(
+            target=None,
+            features=["x1", "x2"],
+            task_type="clustering",
+            test_size=0.25,
+            random_state=42,
+        )
+        prep_services.prepare(dataset, config)
+        train_model_for_dataset(
+            dataset=dataset,
+            algo_key="kmeans",
+            params={"n_clusters": 3},
+            cv_folds=2,
+        )
+
+        csv_path = generate_predictions_csv(dataset)
+        self.assertTrue(csv_path.exists())
+        df_preds = pd.read_csv(csv_path)
+        self.assertIn("cluster_assigned", df_preds.columns)
+        self.assertEqual(len(df_preds), 12)
+
+    def test_predict_view_hides_raw_exception(self):
+        """A technical exception must not leak into the HTMX response."""
+        from unittest.mock import patch
+
+        session = self.client.session
+        session[SESSION_KEY] = {"dataset_id": str(self.dataset.id)}
+        session.save()
+
+        with patch(
+            "apps.export_inference.views.predict_from_inputs",
+            side_effect=RuntimeError("secret-token-42"),
+        ):
+            with self.assertLogs("apps.export_inference.views", level="ERROR"):
+                res = self.client.post(
+                    reverse("export_inference:predict"),
+                    {"age": 30, "income": 50000, "category": "A"},
+                )
+
+        self.assertEqual(res.status_code, 200)
+        body = res.content.decode("utf-8")
+        self.assertNotIn("secret-token-42", body)
+        self.assertIn("Erreur lors de la prédiction", body)
+
+    def test_pdf_template_contains_visualizations_and_caveats(self):
+        """The report includes the visualization pointer and interpretation caveats."""
+        from django.template.loader import get_template
+        from apps.export_inference.pdf_generator import build_report_context
+
+        html = get_template("export_inference/pdf_report_template.html").render(
+            build_report_context(self.dataset)
+        )
+        self.assertIn("Visualisations", html)
+        self.assertIn("Réserves d'Interprétation", html)
+        self.assertIn("Chaque graphique Plotly", html)

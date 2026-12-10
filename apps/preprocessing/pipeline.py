@@ -62,6 +62,11 @@ class PreparedData:
     warnings: list[str] = field(default_factory=list)
     config: dict[str, Any] = field(default_factory=dict)
     df_clean: pd.DataFrame | None = None
+    # Raw (untransformed) train/test frames, kept so the ML engine can refit
+    # imputation/encoding/scaling inside every cross-validation fold instead of
+    # reusing a transformer fitted on the whole training split.
+    X_train_raw: pd.DataFrame | None = None
+    X_test_raw: pd.DataFrame | None = None
     train_rows: int = 0
     test_rows: int = 0
     dropped_columns: list[str] = field(default_factory=list)
@@ -460,6 +465,8 @@ class DataPreprocessor:
             warnings=notes,
             config=config.to_dict(),
             df_clean=frame.loc[X.index].copy(),
+            X_train_raw=X_train.copy(),
+            X_test_raw=X_test.copy() if X_test is not None else None,
             train_rows=int(X_train_matrix.shape[0]),
             test_rows=int(X_test_matrix.shape[0]) if X_test_matrix is not None else 0,
             dropped_columns=dropped_columns,

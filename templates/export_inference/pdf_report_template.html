@@ -74,7 +74,6 @@
 
         table {
             width: 100%;
-            border-collapse: collapse;
             margin-bottom: 12px;
             font-size: 9pt;
         }
@@ -216,7 +215,26 @@
             <th>Filtre Outliers (IQR)</th>
             <td><strong>{{ prep_config.outlier_method|default:"Aucun" }}</strong> (facteur {{ prep_config.outlier_factor|default:"1.5" }})</td>
         </tr>
+        <tr>
+            <th>Colonnes supprimées</th>
+            <td>{{ prepared.dropped_columns|join:", "|default:"Aucune" }}</td>
+        </tr>
+        <tr>
+            <th>Lignes supprimées</th>
+            <td>{{ prepared.dropped_rows|default:"0" }}</td>
+        </tr>
     </table>
+
+    {% if prepared.warnings %}
+    <div class="box-highlight">
+        <strong>Avertissements du prétraitement :</strong>
+        <ul style="margin: 6px 0 0 0; padding-left: 16px; font-size: 8.5pt;">
+            {% for warning in prepared.warnings %}
+            <li>{{ warning }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
 
     <!-- 3. Champion Model Configuration -->
     {% if latest_result %}
@@ -224,8 +242,16 @@
     <div class="box-highlight">
         <strong>Algorithme sélectionné :</strong> {{ latest_result.algo_name }} ({{ latest_result.algo_key }})<br>
         <strong>Temps d'exécution :</strong> {{ latest_result.training_time_ms }} ms &bull;
-        <strong>Validation croisée :</strong> {{ latest_result.cv_scores|length }} plis (K-Fold)
+        <strong>Validation croisée :</strong> {{ latest_result.cv_scores|length }} plis (K-Fold){% if latest_result.cv_scores %} &bull; moyenne {{ latest_result.cv_mean }} ± {{ latest_result.cv_std }}{% endif %}<br>
+        <strong>Identifiant d'exécution :</strong> {{ latest_result.run_id|default:"—" }} &bull;
+        <strong>Artefact modèle :</strong> {{ latest_result.artifact_path|default:"—" }}
     </div>
+
+    {% if latest_result.cv_error %}
+    <div class="box-highlight">
+        <strong>Validation croisée non calculée :</strong> {{ latest_result.cv_error }}
+    </div>
+    {% endif %}
 
     <table>
         <thead>
@@ -376,12 +402,32 @@
     </table>
     {% endif %}
 
-    <!-- 6. Recommendations & Conclusion -->
-    <h2>6. Recommandations Techniques &amp; Déploiement</h2>
+    <!-- 6. Visualisations & interpretation -->
+    <h2>6. Visualisations &amp; Réserves d'Interprétation</h2>
+    <div class="box-highlight">
+        <p style="margin: 0 0 6px 0;"><strong>Graphiques disponibles dans ML Studio :</strong></p>
+        <ul style="margin: 0; padding-left: 16px; font-size: 8.5pt; color: #4a5568;">
+            <li>Matrice de confusion, courbes ROC / précision-rappel et importances des variables (module Diagnostics).</li>
+            <li>Projection PCA 2D, résidus et distributions du jeu de test (module Diagnostics).</li>
+            <li>Courbe du coude et score de Silhouette pour K-Means (module Modélisation).</li>
+            <li>Chaque graphique Plotly peut être téléchargé individuellement en PNG depuis la barre d'outils.</li>
+        </ul>
+        <p style="margin: 8px 0 0 0; font-size: 8.5pt; color: #4a5568;">
+            Les métriques de test sont calculées sur un jeu isolé et ne doivent pas être
+            interprétées comme une garantie de performance en production. Une corrélation
+            n'implique pas une causalité et l'importance des variables n'est pas une
+            explication causale.
+        </p>
+    </div>
+
+    <!-- 7. Recommendations & Conclusion -->
+    <h2>7. Recommandations Techniques &amp; Déploiement</h2>
     <div class="box-highlight">
         <p style="margin: 0 0 6px 0;"><strong>Directives de Mise en Production :</strong></p>
         <ul style="margin: 0; padding-left: 16px; font-size: 8.5pt; color: #4a5568;">
             <li>Le pipeline exporté (<code>.joblib</code>) intègre la chaîne complète de transformation et ne nécessite aucun prétraitement manuel en amont.</li>
+            <li>Les exports sont produits à partir de l'exécution identifiée à la section 3 : chaque entraînement conserve son propre <code>.joblib</code> et un CSV de prédictions daté, tandis que les raccourcis « latest » servent au téléchargement direct.</li>
+            <li>Un export est refusé si le modèle et le prétraitement courant ne produisent pas le même nombre de variables : réentraînez le modèle après toute modification du prétraitement.</li>
             <li>En cas de dérive des données (<em>Data Drift</em>), réentraîner le modèle périodiquement sur les nouvelles observations collectées.</li>
             <li>Vérifier la distribution des valeurs aberrantes avant d'exécuter des inférences à grande échelle.</li>
         </ul>

@@ -5,17 +5,24 @@ Orchestration and persistence service layer for the ML Engine.
 from __future__ import annotations
 
 import json
+import logging
+import uuid
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 import joblib
-from django.conf import settings
 from sklearn.base import BaseEstimator
+from sklearn.pipeline import Pipeline
 
 from apps.datasets.models import Dataset
-from apps.preprocessing.services import load_prepared, project_dir
+from apps.preprocessing.config import PreprocessingConfig
+from apps.preprocessing.pipeline import build_transformer
+from apps.preprocessing.services import load_config, load_prepared, project_dir
 from apps.ml_engine.algorithms.registry import ModelRegistry
 from apps.ml_engine.algorithms.base import AlgorithmMeta
+from apps.ml_engine.models import TrainedModel
 from apps.ml_engine.trainer import ModelTrainer, TrainingResult
+
+logger = logging.getLogger(__name__)
 
 
 class MLEngineError(Exception):
@@ -38,6 +45,15 @@ def model_artifacts(dataset: Dataset) -> Dict[str, Path]:
         "latest_model": root / "latest_model.joblib",
         "latest_result": root / "latest_result.json",
         "leaderboard": root / "leaderboard.json",
+    }
+
+
+def run_artifacts(dataset: Dataset, run_id: str) -> Dict[str, Path]:
+    """Per-run artefacts so every training execution keeps its own files."""
+    root = models_dir(dataset)
+    return {
+        "model": root / f"model_{run_id}.joblib",
+        "result": root / f"result_{run_id}.json",
     }
 
 
@@ -148,6 +164,28 @@ def train_model_for_dataset(
     algo_wrapper = ModelRegistry.get(algo_key)
     model = ModelRegistry.build_model(algo_key, prepared.task_type, params)
 
+    # Fold-safe cross-validation: build a Pipeline(ColumnTransformer, model)
+    # evaluated on the *raw* training frame so imputation/encoding/scaling are
+    # refitted on each fold's training part only.
+    cv_estimator = None
+    cv_X = None
+    cv_y = None
+    raw_train = getattr(prepared, "X_train_raw", None)
+    if raw_train is not None and prepared.y_train is not None:
+        try:
+            config = load_config(dataset) or PreprocessingConfig.from_dict(prepared.config)
+            transformer = build_transformer(
+                config,
+                prepared.numeric_features,
+                prepared.categorical_features,
+                n_train=len(raw_train),
+            )
+            cv_estimator = Pipeline([("preprocessor", transformer), ("model", model)])
+            cv_X = raw_train
+            cv_y = prepared.y_train
+        except Exception as exc:  # noqa: BLE001 - logged, fallback to matrix CV
+            logger.warning("Pipeline de validation croisée non constructible : %s", exc)
+
     trainer = ModelTrainer(model=model, task_type=prepared.task_type, cv_folds=cv_folds)
 
     result = trainer.train_and_evaluate(
@@ -158,6 +196,9 @@ def train_model_for_dataset(
         feature_names=prepared.feature_names,
         class_labels=prepared.class_labels,
         diagnostics_extractor=algo_wrapper.extract_diagnostics,
+        cv_estimator=cv_estimator,
+        cv_X=cv_X,
+        cv_y=cv_y,
     )
 
     # Enrich metadata
@@ -165,13 +206,20 @@ def train_model_for_dataset(
     result.algo_name = algo_wrapper.name
     result.params = {f.name: f.clean_value(params.get(f.name) if params else None) for f in algo_wrapper.get_hyperparams(prepared.task_type)}
 
-    # Persist artifacts
+    # Persist a dedicated artefact for this run, plus the "latest" shortcuts
+    # kept for the inference/export hub.
+    run_id = uuid.uuid4().hex[:12]
     paths = model_artifacts(dataset)
+    run_paths = run_artifacts(dataset, run_id)
+    result.run_id = run_id
+    result.artifact_path = str(run_paths["model"])
+
+    joblib.dump(model, run_paths["model"])
     joblib.dump(model, paths["latest_model"])
-    paths["latest_result"].write_text(
-        json.dumps(result.to_dict(), ensure_ascii=False, indent=2),
-        encoding="utf-8"
-    )
+
+    payload = json.dumps(result.to_dict(), ensure_ascii=False, indent=2)
+    run_paths["result"].write_text(payload, encoding="utf-8")
+    paths["latest_result"].write_text(payload, encoding="utf-8")
 
     # Update Leaderboard
     record_in_leaderboard(dataset, result)
@@ -179,12 +227,21 @@ def train_model_for_dataset(
     return result
 
 
-def clear_models(dataset: Dataset) -> None:
-    """Remove trained model artifacts for a dataset."""
+def clear_models(dataset: Dataset, user=None) -> None:
+    """Remove trained model artefacts and matching ``TrainedModel`` rows.
+
+    ``user`` limits the database cleanup to one account; when omitted every
+    record attached to the dataset is removed (used by the per-dataset reset).
+    """
     root = models_dir(dataset)
-    for f in root.glob("*"):
+    for path in root.glob("*"):
         try:
-            if f.is_file():
-                f.unlink()
-        except Exception:
-            pass
+            if path.is_file():
+                path.unlink()
+        except OSError as exc:
+            logger.warning("Suppression impossible de %s : %s", path, exc)
+
+    rows = TrainedModel.objects.filter(dataset=dataset)
+    if user is not None and getattr(user, "is_authenticated", False):
+        rows = rows.filter(user=user)
+    rows.delete()

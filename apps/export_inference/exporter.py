@@ -31,6 +31,20 @@ def exports_dir(dataset: Dataset) -> Path:
     return path
 
 
+def _predictions_path(dataset: Dataset, kind: str) -> Tuple[Path, Path]:
+    """Return ``(run_specific_path, latest_shortcut_path)`` for a predictions CSV.
+
+    Run-specific files keep the artefact of every training execution, while the
+    stable shortcut is the one served by the download view.
+    """
+    latest = load_latest_result(dataset) or {}
+    run_id = str(latest.get("run_id") or "")
+    root = exports_dir(dataset)
+    latest_path = root / f"{kind}.csv"
+    run_path = root / f"{kind}_{run_id}.csv" if run_id else latest_path
+    return run_path, latest_path
+
+
 def get_standalone_pipeline(dataset: Dataset) -> Pipeline:
     """
     Combine the fitted ColumnTransformer from Preprocessing with the trained ML Model.
@@ -44,6 +58,18 @@ def get_standalone_pipeline(dataset: Dataset) -> Pipeline:
     model = load_latest_model(dataset)
     if model is None:
         raise ExportError("Aucun modèle entraîné n'a été trouvé. Veuillez d'abord entraîner un modèle à l'étape 4.")
+
+    # Coherence guard: the exported pipeline must pair the model with the exact
+    # preprocessing it was trained on. If the preprocessing was re-run with a
+    # different feature set, refuse to package an incoherent artefact.
+    expected = getattr(model, "n_features_in_", None)
+    produced = len(preprocessor.get_feature_names_out())
+    if expected is not None and int(expected) != int(produced):
+        raise ExportError(
+            "Le modèle entraîné ne correspond plus au prétraitement actuel "
+            f"({expected} variables attendues par le modèle, {produced} produites par le "
+            "pipeline). Réentraînez un modèle avant l'export."
+        )
 
     return Pipeline([
         ("preprocessor", preprocessor),
@@ -76,14 +102,24 @@ def generate_predictions_csv(dataset: Dataset) -> Path:
     # In clustering, we use X_train
     if prepared.task_type == "clustering":
         X_mat = prepared.X_train
-        y_pred = getattr(model, "labels_", model.predict(X_mat))
-        
+        labels = getattr(model, "labels_", None)
+        if labels is None:
+            labels = model.predict(X_mat)
+        y_pred = np.asarray(labels)
+
+        if len(y_pred) != len(X_mat):
+            raise ExportError(
+                "Incohérence entre les étiquettes de clusters et les lignes du jeu d'entraînement."
+            )
+
         # Build DataFrame with transformed features
         df_out = pd.DataFrame(X_mat, columns=prepared.feature_names)
         df_out["cluster_assigned"] = y_pred
-        
-        csv_path = exports_dir(dataset) / "clustering_predictions.csv"
+
+        csv_path, latest_path = _predictions_path(dataset, "clustering_predictions")
         df_out.to_csv(csv_path, index=False)
+        if csv_path != latest_path:
+            df_out.to_csv(latest_path, index=False)
         return csv_path
 
     # Supervised learning (Regression or Classification)
@@ -114,8 +150,10 @@ def generate_predictions_csv(dataset: Dataset) -> Path:
             except Exception:
                 pass
 
-    csv_path = exports_dir(dataset) / "predictions.csv"
+    csv_path, latest_path = _predictions_path(dataset, "predictions")
     df_out.to_csv(csv_path, index=False)
+    if csv_path != latest_path:
+        df_out.to_csv(latest_path, index=False)
     return csv_path
 
 

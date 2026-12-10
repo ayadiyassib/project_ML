@@ -4,6 +4,7 @@ Model Trainer and Cross-Validation Engine for ML Studio.
 
 from __future__ import annotations
 
+import logging
 import time
 import warnings
 from dataclasses import dataclass, field
@@ -17,6 +18,8 @@ from apps.ml_engine.metrics import (
     compute_regression_metrics,
     compute_clustering_metrics,
 )
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -33,10 +36,13 @@ class TrainingResult:
     cv_mean: Optional[float]
     cv_std: Optional[float]
     cv_scores: List[float] = field(default_factory=list)
+    cv_error: Optional[str] = None
     y_pred: List[Any] = field(default_factory=list)
     y_true: List[Any] = field(default_factory=list)
     diagnostics: Dict[str, Any] = field(default_factory=dict)
     summary_score: float = 0.0  # Main score used to rank on leaderboard (Accuracy, R2, or Silhouette)
+    run_id: str = ""
+    artifact_path: str = ""
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -50,10 +56,13 @@ class TrainingResult:
             "cv_mean": self.cv_mean,
             "cv_std": self.cv_std,
             "cv_scores": self.cv_scores,
+            "cv_error": self.cv_error,
             "y_pred": self.y_pred,
             "y_true": self.y_true,
             "diagnostics": self.diagnostics,
             "summary_score": round(self.summary_score, 4),
+            "run_id": self.run_id,
+            "artifact_path": self.artifact_path,
         }
 
 
@@ -74,8 +83,17 @@ class ModelTrainer:
         feature_names: List[str],
         class_labels: Optional[List[str]] = None,
         diagnostics_extractor=None,
+        cv_estimator: Optional[BaseEstimator] = None,
+        cv_X: Optional[Any] = None,
+        cv_y: Optional[Any] = None,
     ) -> TrainingResult:
-        """Execute full training, cross-validation, and metrics computation."""
+        """Execute full training, cross-validation, and metrics computation.
+
+        ``cv_estimator`` / ``cv_X`` / ``cv_y`` allow the caller to evaluate a
+        full ``Pipeline(preprocessor, model)`` on *raw* training data: the
+        transformer is then refitted inside every fold, which removes the
+        leakage caused by transforming ``X_train`` once before splitting.
+        """
         X_tr = np.asarray(X_train)
         y_tr = np.asarray(y_train) if y_train is not None else None
         X_te = np.asarray(X_test) if X_test is not None else None
@@ -140,8 +158,8 @@ class ModelTrainer:
                 train_proba = self.model.predict_proba(X_tr)
                 if X_te is not None:
                     test_proba = self.model.predict_proba(X_te)
-            except Exception:
-                pass
+            except (AttributeError, ValueError, RuntimeError) as exc:
+                logger.warning("predict_proba indisponible : %s", exc)
 
         # -------------------------------------------------------------------
         # 3. Cross-Validation (K-Fold)
@@ -149,14 +167,15 @@ class ModelTrainer:
         cv_scores: List[float] = []
         cv_mean: Optional[float] = None
         cv_std: Optional[float] = None
+        cv_error: Optional[str] = None
 
         try:
             n_samples = len(X_tr)
             effective_folds = min(self.cv_folds, n_samples)
             if self.task_type == "classification":
                 # Ensure each class has enough members for stratified folds
-                _, class_counts = np.unique(y_tr, return_counts=True)
-                min_class = class_counts.min() if len(class_counts) > 0 else 1
+                _, class_counts = np.unique(np.asarray(y_tr), return_counts=True)
+                min_class = int(class_counts.min()) if len(class_counts) > 0 else 1
                 if min_class >= 2:
                     effective_folds = max(2, min(effective_folds, min_class))
                     cv = StratifiedKFold(n_splits=effective_folds, shuffle=True, random_state=42)
@@ -168,13 +187,21 @@ class ModelTrainer:
                 cv = KFold(n_splits=effective_folds, shuffle=True, random_state=42)
                 scoring = "r2"
 
+            # When a fold-safe estimator is supplied, evaluate it on the raw
+            # training frame: preprocessing is re-fitted inside each fold.
+            cv_model = cv_estimator if cv_estimator is not None else self.model
+            cv_data_X = cv_X if cv_X is not None else X_tr
+            cv_data_y = cv_y if cv_y is not None else y_tr
+
             with warnings.catch_warnings():
                 warnings.simplefilter("ignore")
-                scores = cross_val_score(self.model, X_tr, y_tr, cv=cv, scoring=scoring)
+                scores = cross_val_score(cv_model, cv_data_X, cv_data_y, cv=cv, scoring=scoring)
                 cv_scores = [round(float(s), 4) for s in scores]
                 cv_mean = round(float(np.mean(scores)), 4)
                 cv_std = round(float(np.std(scores)), 4)
-        except Exception:
+        except Exception as exc:  # noqa: BLE001 - surfaced to the user, not hidden
+            cv_error = f"{type(exc).__name__}: {exc}"
+            logger.warning("Validation croisée impossible pour %s : %s", self.task_type, cv_error)
             cv_scores = []
             cv_mean = None
             cv_std = None
@@ -214,6 +241,7 @@ class ModelTrainer:
             cv_mean=cv_mean,
             cv_std=cv_std,
             cv_scores=cv_scores,
+            cv_error=cv_error,
             y_pred=y_test_pred.tolist() if hasattr(y_test_pred, "tolist") else list(y_test_pred),
             y_true=test_target.tolist() if hasattr(test_target, "tolist") else list(test_target),
             diagnostics=diag,
