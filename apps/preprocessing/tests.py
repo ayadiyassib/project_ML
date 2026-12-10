@@ -14,6 +14,7 @@ import tempfile
 
 import numpy as np
 import pandas as pd
+from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -52,6 +53,10 @@ class PreprocessingTestCase(TestCase):
 
     def setUp(self) -> None:
         cache.invalidate()
+        self.user = User.objects.create_user(
+            username="prep-user", password="prep-pass-123"
+        )
+        self.client.force_login(self.user)
 
     # -- helpers ---------------------------------------------------------
     def upload_csv(self, name: str, frame: pd.DataFrame) -> Dataset:

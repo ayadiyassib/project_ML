@@ -8,6 +8,7 @@ import tempfile
 
 import numpy as np
 import pandas as pd
+from django.contrib.auth.models import User
 from django.core.cache import cache as django_cache
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
@@ -323,6 +324,10 @@ class EDAViewTests(TestCase):
     def setUp(self) -> None:
         cache.invalidate()
         django_cache.clear()
+        self.user = User.objects.create_user(
+            username="eda-user", password="eda-pass-123"
+        )
+        self.client.force_login(self.user)
 
     def load(self, slug: str = "titanic") -> None:
         self.client.post(reverse("datasets:sample"), {"slug": slug})

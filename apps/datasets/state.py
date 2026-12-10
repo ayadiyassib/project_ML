@@ -11,12 +11,26 @@ from __future__ import annotations
 
 from typing import Any
 
+from django.db.models import Q, QuerySet
 from django.http import HttpRequest
 
 from apps.core.context_processors import DEFAULT_PROJECT_STATE
 from apps.datasets.models import Dataset
 
 SESSION_KEY = "project_state"
+
+
+def datasets_for(user) -> QuerySet[Dataset]:
+    """Return the datasets ``user`` is allowed to open.
+
+    Members only see their own imports plus the shared demonstration datasets
+    (``user`` is ``NULL``); administrators see everything.
+    """
+    if user is not None and getattr(user, "is_authenticated", False):
+        if getattr(user, "is_staff", False) or getattr(user, "is_superuser", False):
+            return Dataset.objects.all()
+        return Dataset.objects.filter(Q(user=user) | Q(user__isnull=True))
+    return Dataset.objects.filter(user__isnull=True)
 
 
 def current_state(request: HttpRequest) -> dict[str, Any]:
@@ -77,12 +91,16 @@ def clear_active_dataset(request: HttpRequest) -> dict[str, Any]:
 
 
 def get_active_dataset(request: HttpRequest) -> Dataset | None:
-    """Return the active ``Dataset`` row, or ``None`` if it no longer exists."""
+    """Return the active ``Dataset`` row, or ``None`` if absent or not owned.
+
+    Ownership is re-validated on every call: a dataset id stored in the session
+    is not an authorisation (it could belong to another account).
+    """
     dataset_id = current_state(request).get("dataset_id")
     if not dataset_id:
         return None
     try:
-        return Dataset.objects.get(pk=dataset_id)
+        return datasets_for(getattr(request, "user", None)).get(pk=dataset_id)
     except (Dataset.DoesNotExist, ValueError, TypeError):
         clear_active_dataset(request)
         return None

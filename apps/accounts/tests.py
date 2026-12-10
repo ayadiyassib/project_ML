@@ -269,6 +269,76 @@ class MultiTenancyAndRBACTest(TestCase):
         self.admin.refresh_from_db()
         self.assertTrue(self.admin.is_staff)
 
+    # -- route protection (middleware) ----------------------------------
+    def test_anonymous_is_redirected_from_every_private_route(self):
+        private_routes = [
+            reverse("core:dashboard"),
+            reverse("datasets:index"),
+            reverse("eda:index"),
+            reverse("preprocessing:index"),
+            reverse("ml_engine:index"),
+            reverse("model_viz:index"),
+            reverse("export_inference:index"),
+        ]
+        anonymous = Client()
+        for route in private_routes:
+            with self.subTest(route=route):
+                response = anonymous.get(route)
+                self.assertEqual(response.status_code, 302)
+                self.assertIn("/auth/login/", response["Location"])
+
+    def test_anonymous_keeps_access_to_landing_and_docs(self):
+        anonymous = Client()
+        self.assertEqual(anonymous.get("/").status_code, 200)
+        self.assertEqual(anonymous.get(reverse("docs_tutorials:index")).status_code, 200)
+
+    def test_anonymous_cannot_reset_session(self):
+        anonymous = Client()
+        response = anonymous.post(reverse("core:reset_session"))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/auth/login/", response["Location"])
+
+    def test_member_cannot_delete_shared_sample_dataset(self):
+        sample = Dataset.objects.create(
+            user=None,
+            name="Iris partagé",
+            original_filename="iris.csv",
+            file="datasets/iris.csv",
+            source=Dataset.Source.SAMPLE,
+            n_rows=150,
+            n_cols=4,
+        )
+        response = self.client_user1.post(
+            reverse("datasets:delete"), {"dataset_id": str(sample.pk)}
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(Dataset.objects.filter(pk=sample.pk).exists())
+
+    def test_foreign_dataset_in_session_is_ignored(self):
+        session = self.client_user2.session
+        session["project_state"] = {
+            "dataset_id": str(self.dataset_user1.pk),
+            "dataset_name": self.dataset_user1.name,
+        }
+        session.save()
+
+        response = self.client_user2.get(reverse("datasets:index"))
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "User1 Dataset")
+        # The unowned id must have been dropped from the workspace.
+        self.assertNotEqual(
+            self.client_user2.session.get("project_state", {}).get("dataset_id"),
+            str(self.dataset_user1.pk),
+        )
+
+    def test_media_files_are_not_publicly_served(self):
+        media_url = "/media/datasets/2026/01/private.csv"
+        anonymous = Client()
+        # Anonymous visitors are sent to the login page and never reach a file.
+        self.assertEqual(anonymous.get(media_url).status_code, 302)
+        # Even an authenticated member gets a 404: MEDIA_URL is not routed.
+        self.assertEqual(self.client_user1.get(media_url).status_code, 404)
+
 
 class ProfileAndUpdateTest(TestCase):
     """Test user profile page and personal info modification."""

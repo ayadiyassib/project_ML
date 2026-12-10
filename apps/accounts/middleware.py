@@ -1,72 +1,62 @@
 """
-Access control middleware for ML Studio.
-Ensures private studio routes are only accessible to authenticated users.
+Route protection middleware for ML Studio.
+
+The workspace (ingestion, EDA, preprocessing, modelling, diagnostics, export)
+is private: every request must be authenticated.  Only the public landing page,
+the authentication flows, the administration site, the static assets and the
+built-in documentation remain reachable by anonymous visitors.
+
+The middleware is intentionally centralised (rather than a decorator on each
+view) so a newly added view is protected by default instead of being forgotten.
 """
 
 from __future__ import annotations
 
-from django.shortcuts import redirect
-from django.urls import resolve
+from urllib.parse import quote
 
-# Routes accessible to anonymous guests
-PUBLIC_NAMESPACES = {"accounts"}
-PUBLIC_URL_NAMES = {
-    "landing",
-    "login",
-    "register",
-    "password_reset",
-    "password_reset_done",
-    "password_reset_confirm",
-    "password_reset_complete",
-    "check_username",
-    "check_email",
-}
+from django.contrib import messages
+from django.http import HttpRequest, HttpResponse
+from django.shortcuts import redirect, resolve_url
+
+# Exact paths reachable without authentication.
+PUBLIC_PATHS: frozenset[str] = frozenset({"/"})
+
+# Prefixes reachable without authentication (auth flows, admin, docs, static).
+PUBLIC_PREFIXES: tuple[str, ...] = (
+    "/auth/",
+    "/admin/",
+    "/docs/",
+    "/static/",
+)
 
 
-class StudioAccessControlMiddleware:
-    """
-    Middleware that enforces authentication across the ML Studio workspace.
-    Public routes (landing, login, register, password reset, static, media, admin)
-    are permitted for guests; all other routes redirect to login.
-    """
+def is_public_path(path: str) -> bool:
+    """Return ``True`` when ``path`` may be reached anonymously."""
+    return path in PUBLIC_PATHS or path.startswith(PUBLIC_PREFIXES)
 
-    def __init__(self, get_response):
+
+class StudioLoginRequiredMiddleware:
+    """Reject anonymous access to every private route."""
+
+    def __init__(self, get_response) -> None:
         self.get_response = get_response
 
-    def __call__(self, request):
-        path = request.path_info
-
-        # Always permit assets, Django admin, and root landing page
-        if (
-            path.startswith("/admin/")
-            or path.startswith("/static/")
-            or path.startswith("/media/")
-            or path == "/"
-        ):
+    def __call__(self, request: HttpRequest) -> HttpResponse:
+        if request.user.is_authenticated or is_public_path(request.path):
             return self.get_response(request)
 
-        try:
-            resolver_match = resolve(path)
-            url_name = resolver_match.url_name
-            namespace = resolver_match.namespace
-        except Exception:
-            url_name = ""
-            namespace = ""
+        login_base = resolve_url("accounts:login")
+        login_url = f"{login_base}?next={quote(request.get_full_path())}"
 
-        # Check if the matched route is designated as public
-        is_public = (
-            url_name in PUBLIC_URL_NAMES
-            or (namespace in PUBLIC_NAMESPACES and not path.startswith("/auth/administration/"))
+        # HTMX fragments cannot display a full login page: ask the client to
+        # perform a real navigation instead.
+        if request.headers.get("HX-Request"):
+            response = HttpResponse(status=401)
+            response["HX-Redirect"] = login_url
+            return response
+
+        messages.warning(
+            request,
+            "Vous devez être connecté pour accéder à l'espace de travail ML Studio.",
         )
-
-        # Administration pages require admin staff rights
-        if path.startswith("/administration/") or path.startswith("/auth/administration/"):
-            if not request.user.is_authenticated:
-                return redirect(f"/auth/login/?next={path}")
-
-        # If private route and user is not authenticated, redirect to login
-        if not is_public and not request.user.is_authenticated:
-            return redirect(f"/auth/login/?next={path}")
-
-        return self.get_response(request)
-
+        return redirect(login_url)

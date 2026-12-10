@@ -21,5 +21,7 @@ urlpatterns = [
 ]
 
 if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
     urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
+    # User uploads and model artifacts are private: they are never served
+    # through MEDIA_URL.  Downloads go through authenticated FileResponse
+    # views, which keeps anonymous requests away from the raw files.

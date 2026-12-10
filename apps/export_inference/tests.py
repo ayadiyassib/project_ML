@@ -8,6 +8,7 @@ import shutil
 import tempfile
 import joblib
 import pandas as pd
+from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -43,6 +44,11 @@ class ExporterTests(TestCase):
         super().tearDownClass()
 
     def setUp(self):
+        self.user = User.objects.create_user(
+            username="export-user", password="export-pass-123"
+        )
+        self.client.force_login(self.user)
+
         # Create dataset
         csv_data = (
             "age,income,category,target\n"

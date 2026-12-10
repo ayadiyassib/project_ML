@@ -48,6 +48,10 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    # Every workspace route is private by default (landing/auth/docs/static
+    # stay public).  Placed after the message middleware so the login warning
+    # can be flashed before redirecting.
+    'apps.accounts.middleware.StudioLoginRequiredMiddleware',
 ]
 
 ROOT_URLCONF = 'ml_studio.urls'

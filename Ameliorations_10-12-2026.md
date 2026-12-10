@@ -543,22 +543,39 @@ le nom de la personne qui l'a réalisée sur la ligne correspondante.
 
 ### Priorité P0 — Sécurité et accès
 
-- [ ] **M1 — Activer une protection cohérente des routes privées** (middleware
+- [x] **M1 — Activer une protection cohérente des routes privées** (middleware
   ou décorateurs) et vérifier les parcours visiteur, membre et administrateur.
-  - **Réalisé par (nom) :** ______________________________
-- [ ] **M1 — Protéger `reset_session_view`** et les endpoints d'import,
+  - **Réalisé par (nom) :** abajja
+  - **Commentaire :** middleware `apps/accounts/middleware.py`
+    (`StudioLoginRequiredMiddleware`) enregistré dans `settings.MIDDLEWARE` ;
+    tout est privé par défaut, seuls `/`, `/auth/`, `/admin/`, `/docs/` et
+    `/static/` restent publics. Les requêtes HTMX reçoivent un `401` +
+    `HX-Redirect` vers la connexion. Tests visiteur/membre/admin ajoutés dans
+    `apps/accounts/tests.py`.
+- [x] **M1 — Protéger `reset_session_view`** et les endpoints d'import,
   d'entraînement et d'export par une authentification explicite.
-  - **Réalisé par (nom) :** ______________________________
-- [ ] **M2 — Appliquer le contrôle propriétaire/admin à chaque opération sur
+  - **Réalisé par (nom) :** abajja
+  - **Commentaire :** couverts par le middleware (reset de session, upload,
+    import URL, entraînement, exports, prédiction). Test dédié
+    `test_anonymous_cannot_reset_session`.
+- [x] **M2 — Appliquer le contrôle propriétaire/admin à chaque opération sur
   un dataset**, et empêcher un membre de supprimer les datasets partagés.
-  - **Réalisé par (nom) :** ______________________________
+  - **Réalisé par (nom) :** abajja
+  - **Commentaire :** `datasets_for(user)` centralise le queryset autorisé
+    (propriétaire, admin ou jeu de démonstration partagé) et
+    `get_active_dataset` revalide la propriété à chaque appel. La suppression
+    est réservée au propriétaire ou à un administrateur (les jeux partagés ne
+    sont plus supprimables par un membre). Tests ajoutés.
 - [ ] **M2 — Isoler les artefacts des datasets d'exemple par utilisateur**
   (copie par utilisateur ou espace de stockage namespacé) pour empêcher le
   partage de modèles, leaderboards et exports entre comptes.
   - **Réalisé par (nom) :** ______________________________
-- [ ] **M2 — Protéger les fichiers média privés** contre l'accès direct anonyme,
+- [x] **M2 — Protéger les fichiers média privés** contre l'accès direct anonyme,
   y compris téléchargement et export.
-  - **Réalisé par (nom) :** ______________________________
+  - **Réalisé par (nom) :** abajja
+  - **Commentaire :** la route `MEDIA_URL` n'est plus exposée (même en DEBUG) ;
+    les fichiers ne sortent que par des vues `FileResponse` authentifiées.
+    Test : anonyme redirigé, membre authentifié obtient 404 sur une URL média.
 - [ ] **M2 — Sécuriser l'import par URL** contre l'accès aux hôtes locaux/privés,
   les redirections dangereuses et les téléchargements trop volumineux.
   - **Réalisé par (nom) :** ______________________________

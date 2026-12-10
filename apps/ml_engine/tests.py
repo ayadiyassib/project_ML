@@ -7,6 +7,7 @@ from __future__ import annotations
 import shutil
 import tempfile
 import pandas as pd
+from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -156,6 +157,11 @@ class MLEngineViewsTests(TestCase):
         super().tearDownClass()
 
     def setUp(self):
+        self.user = User.objects.create_user(
+            username="mle-user", password="mle-pass-123"
+        )
+        self.client.force_login(self.user)
+
         # Create a small classification dataset
         csv_data = (
             "f1,f2,f3,target\n"
