@@ -20,15 +20,17 @@ from __future__ import annotations
 
 import csv
 import io
+import ipaddress
 import json
 import math
 import re
+import socket
 from datetime import datetime
 from pathlib import Path
 from typing import Any, BinaryIO, Iterable, Sequence
 from urllib.error import URLError
 from urllib.parse import urlparse
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 import pandas as pd
 from django.conf import settings
@@ -290,20 +292,88 @@ def read_tabular(path: str | Path) -> pd.DataFrame:
     return frame
 
 
-def read_from_url(url: str) -> tuple[bytes, str]:
-    """Download a remote file. Returns ``(content, filename)``."""
+def _is_public_ip(raw_ip: str) -> bool:
+    """Return ``True`` for a globally routable address (SSRF guard)."""
+    try:
+        address = ipaddress.ip_address(raw_ip)
+    except ValueError:
+        return False
+    return not (
+        address.is_private
+        or address.is_loopback
+        or address.is_link_local
+        or address.is_multicast
+        or address.is_reserved
+        or address.is_unspecified
+    )
+
+
+def _ensure_public_url(url: str) -> str:
+    """Validate scheme and host, refusing local/private destinations."""
     parsed = urlparse(url)
     if parsed.scheme not in ("http", "https"):
         raise DatasetError("L'URL doit commencer par http:// ou https://.")
+    if parsed.username or parsed.password:
+        raise DatasetError("Les URL contenant des identifiants ne sont pas autorisées.")
+    hostname = parsed.hostname
+    if not hostname:
+        raise DatasetError("L'URL ne contient pas de nom d'hôte valide.")
+
+    # Literal IP: check it directly, without any DNS lookup.
+    try:
+        ipaddress.ip_address(hostname)
+    except ValueError:
+        pass
+    else:
+        if not _is_public_ip(hostname):
+            raise DatasetError("Les adresses locales ou privées ne sont pas autorisées.")
+        return url
+
+    try:
+        addresses = {
+            info[4][0]
+            for info in socket.getaddrinfo(hostname, None, proto=socket.IPPROTO_TCP)
+        }
+    except (socket.gaierror, OSError) as exc:
+        raise DatasetError("Hôte distant introuvable.") from exc
+    if not addresses:
+        raise DatasetError("Hôte distant introuvable.")
+    if any(not _is_public_ip(address) for address in addresses):
+        raise DatasetError("Les adresses locales ou privées ne sont pas autorisées.")
+    return url
+
+
+class _SafeRedirectHandler(HTTPRedirectHandler):
+    """Revalidate every redirect target so a public URL cannot bounce to localhost."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: N802
+        _ensure_public_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def read_from_url(url: str) -> tuple[bytes, str]:
+    """Download a remote file. Returns ``(content, filename)``.
+
+    Protections: http/https only, no credentials, no private/loopback target
+    (including after redirects), 20 s timeout and a hard size limit.
+    """
+    _ensure_public_url(url)
+    parsed = urlparse(url)
 
     request = Request(url, headers={"User-Agent": "ML-Studio/1.0 (+Django)"})
+    opener = build_opener(_SafeRedirectHandler())
     try:
-        with urlopen(request, timeout=20) as response:  # noqa: S310 - scheme checked above
+        with opener.open(request, timeout=20) as response:  # noqa: S310 - scheme checked above
             declared = response.headers.get("Content-Length")
-            if declared and int(declared) > MAX_UPLOAD_BYTES:
-                raise DatasetError(
-                    f"Fichier distant trop volumineux (max {human_size(MAX_UPLOAD_BYTES)})."
-                )
+            if declared:
+                try:
+                    declared_bytes = int(declared)
+                except (TypeError, ValueError):
+                    declared_bytes = 0
+                if declared_bytes > MAX_UPLOAD_BYTES:
+                    raise DatasetError(
+                        f"Fichier distant trop volumineux (max {human_size(MAX_UPLOAD_BYTES)})."
+                    )
             content = response.read(MAX_UPLOAD_BYTES + 1)
     except DatasetError:
         raise
@@ -418,8 +488,13 @@ def create_dataset_from_url(url: str, user: Any = None) -> Dataset:
     )
 
 
-def create_dataset_from_sample(slug: str) -> Dataset:
-    """Copy a bundled sample into ``MEDIA_ROOT`` (reused if already imported)."""
+def create_dataset_from_sample(slug: str, user: Any = None) -> Dataset:
+    """Copy a bundled sample into ``MEDIA_ROOT``.
+
+    Each account receives its own copy (own row, own file, own artefact
+    directory) so models, leaderboards and exports are never shared between
+    users through the demonstration datasets.
+    """
     sample = next((item for item in SAMPLE_DATASETS if item["slug"] == slug), None)
     if sample is None:
         raise DatasetError(f"Jeu de démonstration inconnu : {slug}.")
@@ -429,7 +504,9 @@ def create_dataset_from_sample(slug: str) -> Dataset:
         raise DatasetError(f"Le fichier de démonstration {sample['filename']} est absent.")
 
     existing = Dataset.objects.filter(
-        source=Dataset.Source.SAMPLE, original_filename=sample["filename"]
+        source=Dataset.Source.SAMPLE,
+        original_filename=sample["filename"],
+        user=user,
     ).first()
     if existing is not None:
         if existing.task_hint != sample["task"]:
@@ -446,6 +523,7 @@ def create_dataset_from_sample(slug: str) -> Dataset:
             name=sample["title"],
             size_bytes=path.stat().st_size,
             task_hint=sample["task"],
+            user=user,
         )
 
 

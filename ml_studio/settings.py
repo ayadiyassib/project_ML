@@ -3,8 +3,11 @@ Django settings for ml_studio project.
 ML Studio - Master Machine Learning Polyvalent Web Platform
 """
 
+import os
 import sys
 from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -12,12 +15,39 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Add apps folder to sys.path so apps can be imported cleanly if needed
 sys.path.insert(0, str(BASE_DIR / 'apps'))
 
-# Quick-start development settings - unsuitable for production
-SECRET_KEY = 'django-insecure-)_1_f*%_mnmv$ax%h5$gwv&4t1lglm=!fry$h&1zx^6ral5tls'
 
-DEBUG = True
+def _env_bool(name: str, default: bool) -> bool:
+    """Read a boolean flag from the environment (``1/true/yes/on``)."""
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
 
-ALLOWED_HOSTS = ['*']
+
+def _env_list(name: str, default: str) -> list[str]:
+    """Read a comma-separated list from the environment."""
+    raw = os.environ.get(name, default)
+    return [item.strip() for item in raw.split(",") if item.strip()]
+
+
+# ---------------------------------------------------------------------------
+# Secrets and deployment mode
+# ---------------------------------------------------------------------------
+# Local development works out of the box, but production must provide its own
+# secret and must explicitly disable DEBUG.  No secret is ever committed for a
+# deployed instance.
+DEBUG = _env_bool("DJANGO_DEBUG", True)
+
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "")
+if not SECRET_KEY:
+    if DEBUG:
+        SECRET_KEY = "django-insecure-dev-only-key-never-use-in-production"
+    else:
+        raise ImproperlyConfigured(
+            "DJANGO_SECRET_KEY doit être défini lorsque DEBUG=False."
+        )
+
+ALLOWED_HOSTS = _env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,[::1]")
 
 # Application definition
 INSTALLED_APPS = [
@@ -119,6 +149,24 @@ MEDIA_ROOT = BASE_DIR / 'media'
 SESSION_ENGINE = 'django.contrib.sessions.backends.db'
 SESSION_COOKIE_AGE = 86400 * 7  # 7 days
 SESSION_SAVE_EVERY_REQUEST = True
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SAMESITE = 'Lax'
+X_FRAME_OPTIONS = 'DENY'
+
+# HTTPS / hardening switches, enabled automatically outside DEBUG.
+SECURE_SSL_REDIRECT = _env_bool("DJANGO_SECURE_SSL_REDIRECT", not DEBUG)
+SESSION_COOKIE_SECURE = _env_bool("DJANGO_SESSION_COOKIE_SECURE", not DEBUG)
+CSRF_COOKIE_SECURE = _env_bool("DJANGO_CSRF_COOKIE_SECURE", not DEBUG)
+SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_HSTS_SECONDS", 0 if DEBUG else 31536000))
+SECURE_HSTS_INCLUDE_SUBDOMAINS = not DEBUG
+SECURE_HSTS_PRELOAD = not DEBUG
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'same-origin'
+CSRF_TRUSTED_ORIGINS = _env_list("DJANGO_CSRF_TRUSTED_ORIGINS", "")
+
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 # Upload limits (50 MB for datasets)
 DATA_UPLOAD_MAX_MEMORY_SIZE = 52428800

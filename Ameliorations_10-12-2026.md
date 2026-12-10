@@ -566,22 +566,39 @@ le nom de la personne qui l'a réalisée sur la ligne correspondante.
     `get_active_dataset` revalide la propriété à chaque appel. La suppression
     est réservée au propriétaire ou à un administrateur (les jeux partagés ne
     sont plus supprimables par un membre). Tests ajoutés.
-- [ ] **M2 — Isoler les artefacts des datasets d'exemple par utilisateur**
+- [x] **M2 — Isoler les artefacts des datasets d'exemple par utilisateur**
   (copie par utilisateur ou espace de stockage namespacé) pour empêcher le
   partage de modèles, leaderboards et exports entre comptes.
-  - **Réalisé par (nom) :** ______________________________
+  - **Réalisé par (nom) :** abajja
+  - **Commentaire :** `create_dataset_from_sample(slug, user=...)` crée une
+    copie par compte (ligne, fichier et donc dossier d'artefacts
+    `projects/<dataset_id>` distincts) au lieu de réutiliser une ligne
+    partagée. La vue d'import passe l'utilisateur courant. Test d'isolation
+    ajouté (deux comptes, suppression de l'un sans impact sur l'autre).
 - [x] **M2 — Protéger les fichiers média privés** contre l'accès direct anonyme,
   y compris téléchargement et export.
   - **Réalisé par (nom) :** abajja
   - **Commentaire :** la route `MEDIA_URL` n'est plus exposée (même en DEBUG) ;
     les fichiers ne sortent que par des vues `FileResponse` authentifiées.
     Test : anonyme redirigé, membre authentifié obtient 404 sur une URL média.
-- [ ] **M2 — Sécuriser l'import par URL** contre l'accès aux hôtes locaux/privés,
+- [x] **M2 — Sécuriser l'import par URL** contre l'accès aux hôtes locaux/privés,
   les redirections dangereuses et les téléchargements trop volumineux.
-  - **Réalisé par (nom) :** ______________________________
-- [ ] **M1 — Préparer une configuration de production sûre** : secrets dans
+  - **Réalisé par (nom) :** abajja
+  - **Commentaire :** `read_from_url` valide le schéma (http/https), refuse les
+    identifiants embarqués, résout le nom d'hôte et rejette les IP privées,
+    loopback, link-local et réservées. Un `HTTPRedirectHandler` dédié revalide
+    chaque redirection. Timeout 20 s et plafond de taille conservés. Tests
+    ajoutés (`127.0.0.1`, `localhost`, `192.168.x`, `169.254.169.254`,
+    `file://`, identifiants dans l'URL).
+- [x] **M1 — Préparer une configuration de production sûre** : secrets dans
   l'environnement, `DEBUG=False`, hôtes autorisés, HTTPS et cookies sécurisés.
-  - **Réalisé par (nom) :** ______________________________
+  - **Réalisé par (nom) :** abajja
+  - **Commentaire :** `settings.py` lit `DJANGO_SECRET_KEY`, `DJANGO_DEBUG`,
+    `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS` et les options de
+    durcissement. Aucun secret n'est versionné ; `DEBUG=False` exige une clé
+    (sinon `ImproperlyConfigured`). HTTPS/HSTS/cookies sécurisés activés
+    automatiquement hors DEBUG, `X_FRAME_OPTIONS=DENY`,
+    `SECURE_CONTENT_TYPE_NOSNIFF` et référent `same-origin`.
 
 ### Membre 1 — Architecture, UI/UX et documentation
 

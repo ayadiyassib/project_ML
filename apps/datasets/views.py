@@ -124,7 +124,7 @@ def sample_view(request: HttpRequest) -> HttpResponse:
     """Load one of the bundled demonstration datasets."""
     slug = (request.POST.get("slug") or "").strip()
     try:
-        dataset = services.create_dataset_from_sample(slug)
+        dataset = services.create_dataset_from_sample(slug, user=request.user)
     except services.DatasetError as exc:
         messages.error(request, str(exc))
         return redirect("datasets:index")

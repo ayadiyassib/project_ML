@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pandas as pd
+from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
 
 from apps.datasets import services
@@ -107,6 +108,45 @@ class DatasetTestCase(TestCase):
         second = services.create_dataset_from_sample("iris")
         self.assertEqual(first.pk, second.pk)
         self.assertEqual(Dataset.objects.count(), 1)
+
+    def test_sample_is_copied_and_isolated_per_user(self) -> None:
+        """Two members get two independent rows and two independent files."""
+        alice = User.objects.create_user("alice", password="alice-pass-123")
+        bob = User.objects.create_user("bob", password="bob-pass-123")
+
+        iris_alice = services.create_dataset_from_sample("iris", user=alice)
+        iris_bob = services.create_dataset_from_sample("iris", user=bob)
+
+        self.assertNotEqual(iris_alice.pk, iris_bob.pk)
+        self.assertEqual(iris_alice.user, alice)
+        self.assertEqual(iris_bob.user, bob)
+        self.assertNotEqual(iris_alice.file.name, iris_bob.file.name)
+
+        alice_path = Path(iris_alice.file.path)
+        bob_path = Path(iris_bob.file.path)
+        iris_alice.delete()
+        self.assertFalse(alice_path.exists())
+        self.assertTrue(bob_path.exists())
+
+    # -- remote import security ------------------------------------------
+    def test_url_import_rejects_local_and_private_targets(self) -> None:
+        blocked = [
+            "http://127.0.0.1/data.csv",
+            "http://localhost/data.csv",
+            "http://192.168.1.10/data.csv",
+            "http://10.0.0.5/data.csv",
+            "http://169.254.169.254/latest/meta-data/",
+            "file:///etc/passwd",
+            "ftp://example.com/data.csv",
+        ]
+        for url in blocked:
+            with self.subTest(url=url):
+                with self.assertRaises(services.DatasetError):
+                    services.read_from_url(url)
+
+    def test_url_import_rejects_embedded_credentials(self) -> None:
+        with self.assertRaises(services.DatasetError):
+            services.read_from_url("http://user:secret@example.com/data.csv")
 
     def test_clustering_sample_has_no_suggested_target(self) -> None:
         dataset = services.create_dataset_from_sample("mall_customers")
