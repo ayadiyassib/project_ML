@@ -669,10 +669,40 @@
         html.light ::-webkit-scrollbar-thumb:hover {
             background: #94a3b8;
         }
+
+        /* Accessibility: always-visible keyboard focus ring */
+        :focus-visible {
+            outline: 2px solid #818cf8;
+            outline-offset: 2px;
+        }
+        .skip-link {
+            position: absolute;
+            left: -9999px;
+            top: 0;
+            z-index: 100;
+        }
+        .skip-link:focus {
+            left: 1rem;
+            top: 1rem;
+            padding: 0.5rem 0.9rem;
+            border-radius: 0.5rem;
+            background: #4f46e5;
+            color: #fff;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
     </style>
     {% block extra_head %}{% endblock %}
 </head>
 <body class="bg-[#111010] text-slate-100 h-screen overflow-hidden flex font-sans antialiased">
+
+    <a href="#main-content" class="skip-link">Aller au contenu principal</a>
 
     <!-- Sidebar Navigation -->
     {% include 'components/sidebar.html' %}
@@ -687,7 +717,7 @@
         {% include 'components/toasts.html' %}
 
         <!-- Dynamic Main Scrollable View -->
-        <main class="flex-1 overflow-y-auto px-6 py-6 lg:px-10 lg:py-8" id="main-content">
+        <main class="flex-1 overflow-y-auto px-6 py-6 lg:px-10 lg:py-8" id="main-content" tabindex="-1">
             {% block content %}{% endblock %}
         </main>
     </div>

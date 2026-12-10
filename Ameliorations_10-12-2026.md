@@ -602,24 +602,54 @@ le nom de la personne qui l'a réalisée sur la ligne correspondante.
 
 ### Membre 1 — Architecture, UI/UX et documentation
 
-- [ ] **M1 — Aligner le catalogue UI et les fiches documentaires** pour présenter
+- [x] **M1 — Aligner le catalogue UI et les fiches documentaires** pour présenter
   clairement les 11 choix du moteur (10 fiches actuellement, simple/multiple
   fusionnées).
-  - **Réalisé par (nom) :** ______________________________
-- [ ] **M1 — Ajouter filtres par tâche/famille et états UI** (chargement, erreur,
+  - **Réalisé par (nom) :** abajja
+  - **Commentaire :** chaque fiche déclare `engine_keys` ; l'en-tête du catalogue
+    affiche « 10 fiches couvrant les 11 choix du moteur » et les fiches
+    concernées listent leurs variantes. Tests `apps/docs_tutorials/tests.py` :
+    `engine_choice_count() == 11`, unicité des clés et égalité exacte avec
+    `ModelRegistry.all_algorithms()`.
+- [x] **M1 — Ajouter filtres par tâche/famille et états UI** (chargement, erreur,
   aucun résultat) au catalogue d'algorithmes.
-  - **Réalisé par (nom) :** ______________________________
-- [ ] **M1 — Harmoniser thème, responsive et accessibilité** : contraste,
+  - **Réalisé par (nom) :** abajja
+  - **Commentaire :** filtres par famille (régression, arbres, noyaux, ensemble,
+    voisinage, clustering, deep learning) + recherche instantanée, compteur
+    `aria-live` des fiches affichées, état vide avec bouton de réinitialisation,
+    panneaux `x-cloak` pour éviter le flash avant initialisation et repli
+    `<noscript>` listant toutes les fiches.
+- [x] **M1 — Harmoniser thème, responsive et accessibilité** : contraste,
   navigation clavier, focus visibles et petits écrans.
-  - **Réalisé par (nom) :** ______________________________
-- [ ] **M1 — Mettre à jour le README** : routes exactes (`/models/`, `/export/`),
+  - **Réalisé par (nom) :** abajja
+  - **Commentaire :** lien d'évitement « Aller au contenu principal »
+    (`#main-content` avec `tabindex="-1"`), anneau de focus `:focus-visible`
+    global, respect de `prefers-reduced-motion`, `role="tablist"`/`role="tab"` +
+    `aria-selected` et `aria-pressed` sur les filtres, grilles
+    `grid-cols-1 md:grid-cols-2 lg:grid-cols-3` conservées sur petit écran.
+- [x] **M1 — Mettre à jour le README** : routes exactes (`/models/`, `/export/`),
   démarrage sûr et suppression des comptes/mots de passe par défaut.
-  - **Réalisé par (nom) :** ______________________________
-- [ ] **M1 — Vérifier l'échappement/sanitisation du contenu Markdown** rendu via
+  - **Réalisé par (nom) :** abajja
+  - **Commentaire :** README corrigé (`/models/`, `/diagnostics/`, `/export/`,
+    `/docs/`), compte `admin / 123456` supprimé au profit de
+    `createsuperuser`, section variables d'environnement (`DJANGO_SECRET_KEY`,
+    `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`) et rappel des routes privées.
+- [x] **M1 — Vérifier l'échappement/sanitisation du contenu Markdown** rendu via
   `|safe`, et que chaque fiche et tutoriel déclaré dispose bien de son contenu.
-  - **Réalisé par (nom) :** ______________________________
-- [ ] **M1 — Implémenter ou retirer l'indication de raccourci `⌘K`** du catalogue.
-  - **Réalisé par (nom) :** ______________________________
+  - **Réalisé par (nom) :** abajja
+  - **Commentaire :** `apps/docs_tutorials/sanitizer.py` (pur stdlib,
+    `HTMLParser`) applique une liste blanche de balises/attributs, filtre les
+    URL (`http`, `https`, `mailto`, relatif) et supprime `<script>`, `<style>`,
+    `<iframe>` et gestionnaires `on*`. `render_markdown_content` sanitise
+    désormais sa sortie. Tests : XSS neutralisé, Markdown légitime préservé,
+    `catalog_health()` sans fichier manquant, contenu non placeholder pour les
+    10 fiches et 3 tutoriels.
+- [x] **M1 — Implémenter ou retirer l'indication de raccourci `⌘K`** du catalogue.
+  - **Réalisé par (nom) :** abajja
+  - **Commentaire :** le raccourci est réellement implémenté
+    (`@keydown.window.prevent.meta.k` / `.ctrl.k` focalise la recherche),
+    l'indication devient `Ctrl K` avec `aria-keyshortcuts="Control+K Meta+K"`
+    et le champ porte `type="search"` + `aria-label`.
 
 ### Membre 2 — Ingestion et prétraitement
 
