@@ -590,6 +590,12 @@ le nom de la personne qui l'a réalisée sur la ligne correspondante.
     chaque redirection. Timeout 20 s et plafond de taille conservés. Tests
     ajoutés (`127.0.0.1`, `localhost`, `192.168.x`, `169.254.169.254`,
     `file://`, identifiants dans l'URL).
+    *Correctif du 11/12 :* les adresses IPv6 d'encapsulation (`64:ff9b::/96`
+    NAT64, `::ffff:0:0/96`) sont désormais déballées et c'est l'IPv4 contenue
+    qui est contrôlée ; sinon `github.com`, résolu en NAT64 par certains DNS,
+    était refusé à tort comme hôte privé. Les URL de page GitHub (`/blob/`,
+    `/raw/`) sont réécrites vers `raw.githubusercontent.com`, et une réponse
+    HTML est refusée avec un message invitant à utiliser le lien « Raw ».
 - [x] **M1 — Préparer une configuration de production sûre** : secrets dans
   l'environnement, `DEBUG=False`, hôtes autorisés, HTTPS et cookies sécurisés.
   - **Réalisé par (nom) :** abajja
