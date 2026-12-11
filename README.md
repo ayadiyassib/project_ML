@@ -125,7 +125,7 @@ frame   = apps.datasets.services.load_dataframe(dataset)  # DataFrame brut (copi
 | --- | --- | --- |
 | Upload local | `.csv`, `.tsv`, `.txt`, `.json`, `.xlsx`, `.xls` | 50 Mo maximum, séparateur et encodage (UTF-8, cp1252, latin-1) détectés automatiquement. |
 | Jeux de démonstration | Iris, Titanic, Housing, Wine, clients | Copiés par compte : chaque utilisateur possède ses propres fichiers et artefacts. |
-| Lien direct (URL) | `.csv`, `.tsv`, `.json`, `.xlsx` | `http`/`https` uniquement, fichier public, 50 Mo maximum. Les hôtes locaux/privés (`127.0.0.1`, `192.168.x`, `169.254.169.254`…), les redirections vers le réseau interne et les URL contenant des identifiants sont refusés (protection SSRF). |
+| Lien direct (URL) | `.csv`, `.tsv`, `.json`, `.xlsx` | `http`/`https` uniquement, fichier public, 50 Mo maximum. Les hôtes locaux/privés (`127.0.0.1`, `192.168.x`, `169.254.169.254`…), les redirections vers le réseau interne et les URL contenant des identifiants sont refusés (protection SSRF). Une adresse de page GitHub (`…/blob/…`) est convertie automatiquement en lien brut ; une réponse HTML est refusée avec un message explicite. |
 
 Contrôles structurels appliqués à l'import : fichier vide, CSV mal formé
 (guillemets non fermés), séparateur non détecté, en-têtes vides ou dupliqués,

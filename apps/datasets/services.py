@@ -371,12 +371,39 @@ def read_tabular(path: str | Path) -> pd.DataFrame:
     return frame
 
 
+_NAT64_WELL_KNOWN = ipaddress.ip_network("64:ff9b::/96")
+
+
+def _embedded_ipv4(address: ipaddress.IPv6Address) -> ipaddress.IPv4Address | None:
+    """Return the IPv4 address carried by an IPv6 wrapper, if any.
+
+    Hosts behind a NAT64 gateway resolve public names to ``64:ff9b::/96``
+    addresses.  Python's :mod:`ipaddress` reports that block as *reserved*, so
+    a naive SSRF check rejects perfectly public hosts (``github.com`` on some
+    Windows/ISP DNS setups).  Such addresses are IPv4 in disguise: the check
+    must be applied to the embedded IPv4, not to the wrapper.
+    """
+    if address.ipv4_mapped is not None:
+        return address.ipv4_mapped
+    if address in _NAT64_WELL_KNOWN:
+        return ipaddress.IPv4Address(int(address) & 0xFFFFFFFF)
+    return None
+
+
 def _is_public_ip(raw_ip: str) -> bool:
     """Return ``True`` for a globally routable address (SSRF guard)."""
     try:
         address = ipaddress.ip_address(raw_ip)
     except ValueError:
         return False
+
+    if isinstance(address, ipaddress.IPv6Address):
+        embedded = _embedded_ipv4(address)
+        if embedded is not None:
+            # A local-use NAT64 prefix (64:ff9b:1::/48) is not global: only the
+            # embedded IPv4 decides, and the wrapper is otherwise refused.
+            return _is_public_ip(str(embedded))
+
     return not (
         address.is_private
         or address.is_loopback
@@ -385,6 +412,24 @@ def _is_public_ip(raw_ip: str) -> bool:
         or address.is_reserved
         or address.is_unspecified
     )
+
+
+def _normalise_remote_url(url: str) -> str:
+    """Rewrite a GitHub *page* URL to its raw file counterpart.
+
+    Pasting the address bar of a GitHub file yields
+    ``github.com/<owner>/<repo>/blob/<ref>/<path>``, an HTML page.  The raw
+    domain serves the actual bytes, so the user does not have to click "Raw"
+    and copy the link themselves.
+    """
+    parsed = urlparse(url)
+    if parsed.hostname not in ("github.com", "www.github.com"):
+        return url
+    parts = [part for part in parsed.path.split("/") if part]
+    if len(parts) < 5 or parts[2] not in ("blob", "raw", "blame"):
+        return url
+    owner, repo, _mode, ref, *rest = parts
+    return f"https://raw.githubusercontent.com/{owner}/{repo}/{ref}/{'/'.join(rest)}"
 
 
 def _ensure_public_url(url: str) -> str:
@@ -434,8 +479,11 @@ def read_from_url(url: str) -> tuple[bytes, str]:
     """Download a remote file. Returns ``(content, filename)``.
 
     Protections: http/https only, no credentials, no private/loopback target
-    (including after redirects), 20 s timeout and a hard size limit.
+    (including after redirects), 20 s timeout and a hard size limit.  A GitHub
+    ``/blob/`` page URL is rewritten to the raw file first, and an HTML answer
+    is refused with an explicit message instead of being parsed as CSV.
     """
+    url = _normalise_remote_url(url)
     _ensure_public_url(url)
     parsed = urlparse(url)
 
@@ -453,6 +501,7 @@ def read_from_url(url: str) -> tuple[bytes, str]:
                     raise DatasetError(
                         f"Fichier distant trop volumineux (max {human_size(MAX_UPLOAD_BYTES)})."
                     )
+            is_html = response.headers.get_content_type() == "text/html"
             content = response.read(MAX_UPLOAD_BYTES + 1)
     except DatasetError:
         raise
@@ -461,6 +510,13 @@ def read_from_url(url: str) -> tuple[bytes, str]:
 
     if len(content) > MAX_UPLOAD_BYTES:
         raise DatasetError(f"Fichier distant trop volumineux (max {human_size(MAX_UPLOAD_BYTES)}).")
+
+    if is_html or content.lstrip()[:512].lower().startswith((b"<!doctype", b"<html")):
+        raise DatasetError(
+            "L'URL renvoie une page web (HTML), pas un fichier de données. "
+            "Ouvrez le fichier puis utilisez le bouton « Raw » / « Télécharger le brut » "
+            "et copiez cette adresse-là."
+        )
 
     filename = Path(parsed.path).name or "jeu_de_donnees.csv"
     if Path(filename).suffix.lower() not in SUPPORTED_EXTENSIONS:

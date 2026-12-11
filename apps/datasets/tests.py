@@ -148,6 +148,71 @@ class DatasetTestCase(TestCase):
         with self.assertRaises(services.DatasetError):
             services.read_from_url("http://user:secret@example.com/data.csv")
 
+    def test_public_ipv6_wrappers_are_not_mistaken_for_private_hosts(self) -> None:
+        """NAT64 / IPv4-mapped addresses carry a public IPv4: accept them.
+
+        Some DNS setups resolve ``github.com`` to ``64:ff9b::…``; Python flags
+        that block as *reserved*, which used to block every remote import.
+        """
+        self.assertTrue(services._is_public_ip("140.82.121.4"))
+        self.assertTrue(services._is_public_ip("64:ff9b::8c52:7904"))
+        self.assertTrue(services._is_public_ip("::ffff:140.82.121.4"))
+        for blocked in (
+            "64:ff9b::127.0.0.1",
+            "64:ff9b::10.0.0.5",
+            "64:ff9b::192.168.1.10",
+            "::ffff:127.0.0.1",
+            "::1",
+            "2001:db8::1",
+        ):
+            with self.subTest(address=blocked):
+                self.assertFalse(services._is_public_ip(blocked))
+
+    def test_github_blob_urls_are_rewritten_to_the_raw_file(self) -> None:
+        url = "https://github.com/sprabhakaran/datasets/blob/master/Leads.csv"
+        self.assertEqual(
+            services._normalise_remote_url(url),
+            "https://raw.githubusercontent.com/sprabhakaran/datasets/master/Leads.csv",
+        )
+        # Already-raw links and unrelated hosts are left untouched.
+        raw = "https://raw.githubusercontent.com/o/r/main/data.csv"
+        self.assertEqual(services._normalise_remote_url(raw), raw)
+        self.assertEqual(
+            services._normalise_remote_url("https://example.com/data.csv"),
+            "https://example.com/data.csv",
+        )
+
+    def test_html_page_is_refused_with_an_explicit_message(self) -> None:
+        class FakeResponse:
+            headers = {"Content-Type": "text/html; charset=utf-8"}
+
+            def read(self, _limit: int = 0) -> bytes:
+                return b"<!DOCTYPE html><html><body>file viewer</body></html>"
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+        class FakeHeaders(dict):
+            def get_content_type(self):
+                return "text/html"
+
+        class FakeResponseWithHeaders(FakeResponse):
+            headers = FakeHeaders({"Content-Length": "42", "Content-Type": "text/html"})
+
+        class FakeOpener:
+            def open(self, _request, timeout=None):  # noqa: ARG002
+                return FakeResponseWithHeaders()
+
+        with patch.object(services, "build_opener", return_value=FakeOpener()), patch.object(
+            services, "_ensure_public_url", side_effect=lambda url: url
+        ):
+            with self.assertRaises(services.DatasetError) as ctx:
+                services.read_from_url("https://example.com/dataset.csv")
+        self.assertIn("page web", str(ctx.exception))
+
     def test_clustering_sample_has_no_suggested_target(self) -> None:
         dataset = services.create_dataset_from_sample("mall_customers")
         self.assertEqual(dataset.task_hint, "clustering")
