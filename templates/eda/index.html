@@ -22,6 +22,12 @@
         </div>
         {% if dataset %}
         <div class="flex items-center gap-2 shrink-0">
+            <button type="button"
+                    onclick="window.mlCharts && window.mlCharts.downloadAll()"
+                    title="Exporter toutes les figures visibles en PNG (2×)"
+                    class="text-[11px] text-slate-400 hover:text-slate-200 bg-slate-900/60 hover:bg-slate-800 border border-slate-800 px-3 py-2 rounded-lg transition-colors">
+                Exporter les figures (PNG)
+            </button>
             <a href="{% url 'datasets:index' %}"
                class="text-[11px] text-slate-400 hover:text-slate-200 bg-slate-900/60 hover:bg-slate-800 border border-slate-800 px-3 py-2 rounded-lg transition-colors">
                 Changer de dataset
@@ -346,6 +352,7 @@
                         <input type="checkbox" name="trend" value="1" class="rounded border-slate-600 bg-slate-900">
                         Droite de tendance (MCO)
                     </label>
+                    {% include 'eda/_sample_select.html' %}
                 </form>
                 <div id="scatter-panel" class="xl:col-span-3 min-w-0">
                     <div class="h-[440px] rounded-2xl border border-slate-800 bg-[#1b1918] animate-pulse"></div>
@@ -362,6 +369,7 @@
                     {% include 'eda/_axis_select.html' with name='y' label='Axe Y' options=numeric_columns selected=defaults.y %}
                     {% include 'eda/_axis_select.html' with name='z' label='Axe Z' options=numeric_columns selected=defaults.z %}
                     {% include 'eda/_axis_select.html' with name='color' label='Couleur' options=color_columns selected=defaults.color optional=True %}
+                    {% include 'eda/_sample_select.html' %}
                 </form>
                 <div id="scatter3d-panel" class="xl:col-span-3 min-w-0">
                     <div class="h-[520px] rounded-2xl border border-slate-800 bg-[#1b1918] animate-pulse"></div>
@@ -387,6 +395,7 @@
                         {% endfor %}
                     </div>
                     {% include 'eda/_axis_select.html' with name='color' label='Couleur' options=color_columns selected=defaults.color optional=True %}
+                    {% include 'eda/_sample_select.html' %}
                 </form>
                 <div id="pairplot-panel" class="xl:col-span-3 min-w-0">
                     <div class="h-[600px] rounded-2xl border border-slate-800 bg-[#1b1918] animate-pulse"></div>

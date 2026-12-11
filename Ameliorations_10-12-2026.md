@@ -696,18 +696,40 @@ le nom de la personne qui l'a réalisée sur la ligne correspondante.
 
 ### Membre 3 — EDA et visualisations
 
-- [ ] **M3 — Vérifier les graphiques et diagnostics sur les cas limites** :
+- [x] **M3 — Vérifier les graphiques et diagnostics sur les cas limites** :
   classes absentes, valeurs non finies et métriques non définies.
-  - **Réalisé par (nom) :** ______________________________
-- [ ] **M3 — Indiquer sur les graphiques les données utilisées**, unités,
+  - **Réalisé par (nom) :** abajja
+  - **Commentaire :** `finite_numeric()` écarte les ±inf dans l'histogramme, la
+    boîte à moustaches, le violon, les nuages 2D/3D et le pair plot ;
+    `numeric_stats` n'utilise que les valeurs finies ; une cible à classe
+    unique produit un graphique lisible + l'avertissement « Classe unique » ;
+    une cible entièrement manquante n'affiche aucun graphique ; les colonnes
+    constantes sont exclues de la corrélation et une matrice vide renvoie un
+    état vide au lieu d'une erreur. Tests dans `EDAEdgeCaseTests`.
+- [x] **M3 — Indiquer sur les graphiques les données utilisées**, unités,
   transformations, taux d'échantillonnage et avertissements d'interprétation.
-  - **Réalisé par (nom) :** ______________________________
-- [ ] **M3 — Rendre l'échantillonnage réglable et invalider le cache EDA** si le
+  - **Réalisé par (nom) :** abajja
+  - **Commentaire :** `Chart.provenance` (rendu sous chaque figure) indique le
+    nombre de lignes/valeurs tracées sur le total, les lignes écartées
+    (manquantes ou non finies), l'absence de conversion d'unité, le budget
+    d'échantillonnage et un avertissement contextuel (« corrélation ≠
+    causalité », « effectif < 30 », bornes IQR…). Le badge « échantillon »
+    n'apparaît que lorsqu'un sous-échantillon est réellement appliqué.
+- [x] **M3 — Rendre l'échantillonnage réglable et invalider le cache EDA** si le
   dataset change.
-  - **Réalisé par (nom) :** ______________________________
-- [ ] **M3 — Vérifier les exports Plotly PNG et spécifier les exports groupés**
+  - **Réalisation par (nom) :** abajja
+  - **Commentaire :** sélecteur « Points affichés » (500 → 20 000, borné entre
+    200 et 20 000 par `clamp_sample`) sur les trois formulaires ; la clé de
+    cache inclut désormais le nom du fichier, sa date de modification et les
+    dimensions du dataset, donc tout remplacement invalide les statistiques.
+- [x] **M3 — Vérifier les exports Plotly PNG et spécifier les exports groupés**
   de visualisations attendus dans le rapport ou le téléchargement.
-  - **Réalisé par (nom) :** ______________________________
+  - **Réalisé par (nom) :** abajja
+  - **Commentaire :** export PNG 2× conservé sur chaque figure
+    (`toImageButtonOptions`) ; nouveau bouton « Exporter les figures (PNG) » et
+    fonction `mlCharts.downloadAll()` qui enregistre séquentiellement toutes
+    les figures visibles avec un nom de fichier dérivé du titre. Test sur la
+    configuration du rendu (`static/js/ml_charts.js`).
 
 ### Membre 4 — Modèles, évaluation et export
 

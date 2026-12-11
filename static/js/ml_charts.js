@@ -196,6 +196,48 @@
 
     window.addEventListener("theme-changed", updateChartsTheme);
 
+    function slug(text) {
+        return String(text || "figure")
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/^-+|-+$/g, "")
+            .slice(0, 60) || "figure";
+    }
+
+    function wait(ms) {
+        return new Promise(function (resolve) { setTimeout(resolve, ms); });
+    }
+
+    /*
+     * Export every visible figure as a PNG, one after the other.  Browsers
+     * throttle simultaneous downloads, hence the small delay between files.
+     * The toolbar camera button keeps working for a single chart.
+     */
+    function downloadAll(root) {
+        if (!window.Plotly || !window.Plotly.downloadImage) { return Promise.resolve(0); }
+        var scope = root && root.querySelectorAll ? root : document;
+        var charts = Array.prototype.filter.call(
+            scope.querySelectorAll('[data-plotly][data-rendered="1"]'),
+            isVisible
+        );
+        var chain = Promise.resolve();
+        charts.forEach(function (el, index) {
+            chain = chain.then(function () {
+                var title = el.dataset.chartTitle || el.getAttribute("aria-label") || ("figure-" + (index + 1));
+                return window.Plotly.downloadImage(el, {
+                    format: "png",
+                    scale: 2,
+                    width: el.clientWidth || 1200,
+                    height: el.clientHeight || 600,
+                    filename: "ml-studio-" + slug(title)
+                }).catch(function (err) {
+                    if (window.console) { console.error("ml_charts: export", err); }
+                });
+            }).then(function () { return wait(350); });
+        });
+        return chain.then(function () { return charts.length; });
+    }
+
     function render(root) {
         var scope = root && root.querySelectorAll ? root : document;
         scope.querySelectorAll("[data-plotly]:not([data-rendered])").forEach(function (el) {
@@ -223,6 +265,7 @@
 
     // Called by Alpine tab switches: x-show changes visibility without a swap.
     window.mlCharts = {
-        render: function (root) { window.requestAnimationFrame(function () { render(root || document); }); }
+        render: function (root) { window.requestAnimationFrame(function () { render(root || document); }); },
+        downloadAll: downloadAll
     };
 })();

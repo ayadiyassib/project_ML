@@ -5,13 +5,19 @@
             <h3 class="font-display text-[15px] font-semibold text-paper tracking-normal">{{ chart.title }}</h3>
             {% if chart.subtitle %}<p class="text-[11px] text-slate-400 mt-0.5">{{ chart.subtitle }}</p>{% endif %}
         </div>
-        {% if chart.note %}
+        {% if chart.sampled %}
         <span class="shrink-0 text-[10px] font-mono text-slate-500 border border-slate-800 rounded-md px-2 py-0.5" title="{{ chart.note }}">échantillon</span>
         {% endif %}
     </figcaption>
     <div class="px-2 pb-3">
-        <div class="ml-chart w-full" style="height: {{ chart.height }}px" data-plotly="{{ chart.id }}" role="img" aria-label="{{ chart.title }}"></div>
+        <div class="ml-chart w-full" style="height: {{ chart.height }}px" data-plotly="{{ chart.id }}"
+             data-chart-title="{{ chart.title }}" role="img" aria-label="{{ chart.title }}"></div>
     </div>
-    {% if chart.note %}<p class="px-5 pb-3 -mt-1 text-[10px] text-slate-500">{{ chart.note }}</p>{% endif %}
+    {% if chart.note %}<p class="px-5 -mt-1 text-[10px] text-slate-500">{{ chart.note }}</p>{% endif %}
+    {% if chart.provenance %}
+    <ul class="px-5 pb-3 pt-1 space-y-0.5 text-[10px] text-slate-500 list-disc list-inside">
+        {% for line in chart.provenance %}<li>{{ line }}</li>{% endfor %}
+    </ul>
+    {% endif %}
     <script type="application/json" id="{{ chart.id }}">{{ chart.payload }}</script>
 </figure>

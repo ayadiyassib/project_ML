@@ -75,6 +75,8 @@ def index_view(request: HttpRequest) -> HttpResponse:
         "color_columns": services.color_columns(dataset, frame),
         "defaults": defaults,
         "max_pairplot": services.MAX_PAIRPLOT_COLUMNS,
+        "sample_choices": services.SAMPLE_CHOICES,
+        "default_sample": services.DEFAULT_SAMPLE_POINTS,
         **overview,
     }
     return render(request, "eda/index.html", context)
@@ -118,6 +120,7 @@ def scatter_view(request: HttpRequest) -> HttpResponse:
         chart = services.scatter(
             frame, request.GET.get("x", ""), request.GET.get("y", ""),
             request.GET.get("color") or None, _flag(request, "trend", False),
+            sample=request.GET.get("sample"),
         )
     except (EDAError, DatasetError, ValueError) as exc:
         return _partial_error(request, str(exc))
@@ -134,6 +137,7 @@ def scatter3d_view(request: HttpRequest) -> HttpResponse:
         chart = services.scatter_3d(
             frame, request.GET.get("x", ""), request.GET.get("y", ""), request.GET.get("z", ""),
             request.GET.get("color") or None,
+            sample=request.GET.get("sample"),
         )
     except (EDAError, DatasetError, ValueError) as exc:
         return _partial_error(request, str(exc))
@@ -147,7 +151,10 @@ def pairplot_view(request: HttpRequest) -> HttpResponse:
         if loaded is None:
             return _partial_error(request, "Aucun jeu de données actif.")
         _dataset, frame, _target = loaded
-        chart = services.pairplot(frame, request.GET.getlist("columns"), request.GET.get("color") or None)
+        chart = services.pairplot(
+            frame, request.GET.getlist("columns"), request.GET.get("color") or None,
+            sample=request.GET.get("sample"),
+        )
     except (EDAError, DatasetError, ValueError) as exc:
         return _partial_error(request, str(exc))
     return render(request, "eda/_chart_card.html", {"chart": chart})

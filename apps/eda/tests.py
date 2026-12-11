@@ -8,13 +8,16 @@ import tempfile
 
 import numpy as np
 import pandas as pd
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.cache import cache as django_cache
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
 from apps.datasets import cache
-from apps.eda import stats_engine, theme
+from apps.datasets import services as dataset_services
+from apps.datasets.models import Dataset
+from apps.eda import services, stats_engine, theme
 from apps.eda.plot_factory import (
     OTHER_LABEL,
     SCATTER_MAX_POINTS,
@@ -398,3 +401,149 @@ class EDAViewTests(TestCase):
     def test_partials_without_dataset(self) -> None:
         response = self.client.get(reverse("eda:correlation"))
         self.assertContains(response, "Aucun jeu de données actif")
+
+    def test_sample_budget_is_passed_and_rendered(self) -> None:
+        self.load("iris")
+        page = self.client.get(reverse("eda:index"))
+        self.assertContains(page, "Points affichés")
+
+        response = self.client.get(
+            reverse("eda:scatter"),
+            {"x": "petal length (cm)", "y": "petal width (cm)", "sample": "500"},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "data-chart-title")
+        self.assertContains(response, "ligne(s) tracée(s)")
+
+    def test_charts_show_provenance_and_causality_warning(self) -> None:
+        self.load("titanic")
+        response = self.client.get(reverse("eda:correlation"), {"method": "pearson"})
+        self.assertContains(response, "Corrélation n&#x27;implique pas causalité")
+
+
+class EDAEdgeCaseTests(TestCase):
+    """Degenerate data must produce a chart or an explanatory message, not a 500."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        super().setUpClass()
+        cls._tmpdir = tempfile.mkdtemp(prefix="mlstudio-eda-edge-")
+        cls._override = override_settings(MEDIA_ROOT=cls._tmpdir)
+        cls._override.enable()
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls._override.disable()
+        shutil.rmtree(cls._tmpdir, ignore_errors=True)
+        super().tearDownClass()
+
+    def make_dataset(self, frame: pd.DataFrame, name: str = "edge.csv") -> Dataset:
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        payload = frame.to_csv(index=False).encode("utf-8")
+        return dataset_services.create_dataset_from_upload(
+            SimpleUploadedFile(name, payload)
+        )
+
+    def test_numeric_stats_ignore_infinite_values(self) -> None:
+        series = pd.Series([1.0, 2.0, np.inf, -np.inf, np.nan, 3.0], name="x")
+        stats = stats_engine.numeric_stats(series)
+        self.assertFalse(stats["empty"])
+        self.assertAlmostEqual(stats["mean"], 2.0)
+        self.assertTrue(np.isfinite(stats["max"]))
+        self.assertTrue(np.isfinite(stats["min"]))
+
+    def test_numeric_charts_drop_infinite_values(self) -> None:
+        series = pd.Series([1.0, np.inf, 2.0, -np.inf, 3.0], name="x")
+        for figure in (
+            EDAPlotFactory.histogram_kde(series),
+            EDAPlotFactory.boxplot(series),
+            EDAPlotFactory.violin(series),
+        ):
+            for trace in figure.data:
+                values = np.asarray(trace.x, dtype=float)
+                self.assertTrue(np.isfinite(values).all())
+
+    def test_scatter_endpoints_ignore_infinite_coordinates(self) -> None:
+        frame = pd.DataFrame(
+            {"a": [1.0, 2.0, np.inf, 3.0], "b": [1.0, 2.0, 3.0, -np.inf]}
+        )
+        chart = services.scatter(frame, "a", "b", None, False)
+        payload = str(chart.payload)
+        self.assertNotIn("Infinity", payload)
+        self.assertTrue(any("non finie" in line for line in chart.provenance))
+
+    def test_class_balance_handles_a_single_class(self) -> None:
+        frame = pd.DataFrame({"x": [1.0, 2.0, 3.0], "label": ["oui"] * 3})
+        dataset = self.make_dataset(frame)
+        target = stats_engine.target_summary(frame, "label")
+        self.assertEqual(target["unique"], 1)
+        self.assertEqual(len(EDAPlotFactory.class_balance(target).data[0].x), 1)
+
+        overview = services.overview(dataset, frame, "label")
+        self.assertIn("target", overview["charts"])
+        self.assertTrue(
+            any("Classe unique" in line for line in overview["charts"]["target"].provenance)
+        )
+
+    def test_all_missing_target_is_skipped(self) -> None:
+        frame = pd.DataFrame({"x": [1.0, 2.0, 3.0], "label": [np.nan] * 3})
+        dataset = self.make_dataset(frame)
+        self.assertIsNone(stats_engine.target_summary(frame, "label"))
+        overview = services.overview(dataset, frame, "label")
+        self.assertNotIn("target", overview["charts"])
+
+    def test_constant_column_does_not_break_correlation(self) -> None:
+        frame = pd.DataFrame(
+            {"a": [1.0, 2.0, 3.0], "constante": [5.0, 5.0, 5.0], "b": [3.0, 2.0, 1.0]}
+        )
+        dataset = self.make_dataset(frame)
+        matrix = stats_engine.correlation_matrix(frame, "pearson", ["a", "constante", "b"])
+        # Zero-variance columns carry no information: they are excluded.
+        self.assertEqual(list(matrix.columns), ["a", "b"])
+        chart = services.correlation(dataset, frame, "pearson")
+        self.assertIsNotNone(chart["chart"])
+
+    def test_no_numeric_columns_produces_an_empty_correlation(self) -> None:
+        frame = pd.DataFrame({"a": ["x", "y"], "b": ["u", "v"]})
+        dataset = self.make_dataset(frame)
+        result = services.correlation(dataset, frame, "pearson")
+        self.assertIsNone(result["chart"])
+
+    def test_sample_budget_is_validated(self) -> None:
+        self.assertEqual(services.clamp_sample("abc"), services.DEFAULT_SAMPLE_POINTS)
+        self.assertEqual(services.clamp_sample(-10), services.MIN_SAMPLE_POINTS)
+        self.assertEqual(services.clamp_sample(10**9), services.MAX_SAMPLE_POINTS)
+        self.assertEqual(services.clamp_sample("1500"), 1500)
+
+    def test_sampling_note_reports_the_budget(self) -> None:
+        frame = pd.DataFrame(
+            {"a": np.arange(1000.0), "b": np.arange(1000.0)[::-1]}
+        )
+        chart = services.scatter(frame, "a", "b", None, False, sample=500)
+        self.assertIn("500", chart.note)
+        self.assertIn("exhaustif", " ".join(chart.provenance))
+
+    def test_unsampled_chart_has_no_sample_badge(self) -> None:
+        frame = pd.DataFrame({"a": [1.0, 2.0, 3.0], "b": [3.0, 2.0, 1.0]})
+        chart = services.scatter(frame, "a", "b", None, False)
+        self.assertFalse(chart.sampled)
+        self.assertTrue(any("3 ligne(s)" in line for line in chart.provenance))
+
+    def test_cache_key_changes_when_the_file_changes(self) -> None:
+        import os
+
+        frame = pd.DataFrame({"a": [1.0, 2.0, 3.0]})
+        dataset = self.make_dataset(frame)
+        before = services._cache_key(dataset, "records")
+        os.utime(dataset.file.path, (1, 1))
+        after = services._cache_key(dataset, "records")
+        self.assertNotEqual(before, after)
+
+    def test_charts_expose_png_export(self) -> None:
+        source = (settings.BASE_DIR / "static" / "js" / "ml_charts.js").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn('format: "png"', source)
+        self.assertIn("downloadAll", source)
+        self.assertIn("toImageButtonOptions", source)
