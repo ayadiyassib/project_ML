@@ -653,21 +653,46 @@ le nom de la personne qui l'a réalisée sur la ligne correspondante.
 
 ### Membre 2 — Ingestion et prétraitement
 
-- [ ] **M2 — Définir et implémenter les sources de données externes attendues** :
+- [x] **M2 — Définir et implémenter les sources de données externes attendues** :
   connecteurs de plateformes ou prise en charge documentée des liens directs.
-  - **Réalisé par (nom) :** ______________________________
-- [ ] **M2 — Nettoyer les artefacts et lignes `TrainedModel` associés à la
+  - **Réalisé par (nom) :** abajja
+  - **Commentaire :** les sources sont désormais explicites (README, section
+    « Sources de données prises en charge ») et l'UI d'import affiche les
+    formats, la limite de 50 Mo et les refus de sécurité. Le lien direct
+    accepte `.csv/.tsv/.json/.xlsx` publics en http/https ; les connecteurs
+    propriétaires (Google Sheets, Kaggle) ne sont pas prétendus supportés.
+- [x] **M2 — Nettoyer les artefacts et lignes `TrainedModel` associés à la
   suppression d'un dataset** et ajouter un contrôle des fichiers orphelins.
-  - **Réalisé par (nom) :** ______________________________
-- [ ] **M2 — Renforcer les limites d'import et la validation des fichiers** :
+  - **Réalisé par (nom) :** abajja
+  - **Commentaire :** `pre_delete` supprime les lignes `TrainedModel` (le
+    `SET_NULL` les laissait orphelines) et le `post_delete` existant efface
+    `media/projects/<id>/`. Nouveau module `apps/datasets/maintenance.py` +
+    commande `python manage.py prune_artifacts [--dry-run]` qui détecte les
+    dossiers sans dataset et les modèles dont le `.joblib` a disparu. Tests :
+    suppression dataset → lignes et dossier disparus ; prune dry-run/rel.
+- [x] **M2 — Renforcer les limites d'import et la validation des fichiers** :
   taille, encodage, séparateur, contenu, fichiers mal formés et mémoire.
-  - **Réalisé par (nom) :** ______________________________
-- [ ] **M2 — Calculer le seuil de suppression des colonnes sur le train** ou
+  - **Réalisé par (nom) :** abajja
+  - **Commentaire :** séparateur et encodage détectés puis contrôlés ;
+    guillemets non fermés et séparateur non détecté rejetés avec un message
+    explicite ; en-têtes vides/dupliqués nettoyés ou refusés ; limites
+    structurelles (500 colonnes, 1 000 000 lignes, 1,5 Go estimés) et 50 Mo
+    pour l'upload comme pour l'URL. Tests ajoutés pour chaque refus.
+- [x] **M2 — Calculer le seuil de suppression des colonnes sur le train** ou
   documenter explicitement la décision pré-split.
-  - **Réalisé par (nom) :** ______________________________
-- [ ] **M2 — Ajouter des tests de cas limites du prétraitement** et vérifier
+  - **Réalisé par (nom) :** abajja
+  - **Commentaire :** le seuil de valeurs manquantes n'est plus mesuré sur le
+    DataFrame complet : `build_and_fit_transform` calcule les ratios sur
+    `X_train` (après découpage) puis retire la même liste de colonnes du test,
+    avec une note « seuil calculé sur le train ». Test discriminant : colonne à
+    33 % de manquants au global mais 25 % sur le train conservée à 30 %.
+- [x] **M2 — Ajouter des tests de cas limites du prétraitement** et vérifier
   l'alignement features/cible après filtrage de lignes.
-  - **Réalisé par (nom) :** ______________________________
+  - **Réalisé par (nom) :** abajja
+  - **Commentaire :** tests ajoutés pour cible entièrement manquante, sélection
+    de features inexistantes, colonne constante (scaling), et alignement
+    `X_train_raw`/`y_train` (index identiques) après suppression des cibles
+    manquantes et des outliers IQR. `df_clean` exclut les colonnes retirées.
 
 ### Membre 3 — EDA et visualisations
 

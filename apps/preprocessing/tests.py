@@ -401,6 +401,127 @@ class EngineTests(PreprocessingTestCase):
         self.assertGreater(prepared.dropped_rows, 0)
         self.assertFalse(np.isnan(prepared.X_train).any())
 
+    def test_missing_threshold_is_computed_on_the_train_split(self) -> None:
+        # 33 % of the rows are missing overall but only 25 % of the training
+        # split: with a 30 % threshold the column must be KEPT.  Before the fix
+        # the ratio was measured on the whole frame, so the test rows decided
+        # which features the model saw.
+        frame = pd.DataFrame(
+            {
+                "x": np.arange(60.0),
+                "trouee": np.linspace(0.0, 1.0, 60),
+                "y": np.arange(60.0),
+            }
+        )
+        frame.loc[list(range(0, 60, 3)), "trouee"] = np.nan
+        dataset = self.upload_csv("seuil_train.csv", frame)
+
+        prepared = services.prepare(
+            dataset,
+            PreprocessingConfig(
+                target="y",
+                task_type="regression",
+                features=["x", "trouee"],
+                missing_threshold=0.30,
+            ),
+        )
+
+        self.assertEqual(prepared.dropped_columns, [])
+        self.assertIn("trouee", prepared.raw_features)
+        self.assertIn("trouee", prepared.X_train_raw.columns)
+
+    def test_dropped_column_note_mentions_the_train_split(self) -> None:
+        frame = pd.DataFrame(
+            {
+                "x": np.arange(30.0),
+                "trouee": np.nan,
+                "y": np.arange(30.0),
+            }
+        )
+        dataset = self.upload_csv("seuil_vide.csv", frame)
+        prepared = services.prepare(
+            dataset,
+            PreprocessingConfig(
+                target="y",
+                task_type="regression",
+                features=["x", "trouee"],
+                missing_threshold=0.5,
+            ),
+        )
+        self.assertEqual(prepared.dropped_columns, ["trouee"])
+        self.assertTrue(
+            any("calculé sur le train" in note for note in prepared.warnings)
+        )
+        self.assertNotIn("trouee", prepared.df_clean.columns)
+
+    def test_features_and_target_stay_aligned_after_row_filtering(self) -> None:
+        frame = pd.DataFrame(
+            {
+                "x": np.arange(40.0),
+                "y": np.arange(40.0),
+            }
+        )
+        frame.loc[[3, 7, 12], "y"] = np.nan  # targets removed in step 3
+        frame.loc[10:12, "x"] = 1e6  # outliers removed in step 8
+        dataset = self.upload_csv("alignement.csv", frame)
+
+        prepared = services.prepare(
+            dataset,
+            PreprocessingConfig(
+                target="y",
+                task_type="regression",
+                features=["x"],
+                outlier_method="drop",
+            ),
+        )
+
+        self.assertEqual(len(prepared.X_train_raw), len(prepared.y_train))
+        self.assertEqual(len(prepared.X_test_raw), len(prepared.y_test))
+        self.assertTrue(prepared.X_train_raw.index.equals(prepared.y_train.index))
+        self.assertTrue(prepared.X_test_raw.index.equals(prepared.y_test.index))
+        self.assertFalse(prepared.y_train.isna().any())
+        self.assertFalse(prepared.y_test.isna().any())
+        self.assertEqual(
+            len(prepared.X_train_raw) + len(prepared.X_test_raw),
+            prepared.train_rows + prepared.test_rows,
+        )
+
+    def test_all_targets_missing_is_reported(self) -> None:
+        frame = pd.DataFrame({"x": np.arange(20.0), "y": [np.nan] * 20})
+        dataset = self.upload_csv("cible_vide.csv", frame)
+        with self.assertRaises(PreprocessingError):
+            services.prepare(
+                dataset,
+                PreprocessingConfig(target="y", task_type="regression", features=["x"]),
+            )
+
+    def test_constant_feature_does_not_break_scaling(self) -> None:
+        frame = pd.DataFrame(
+            {
+                "x": np.arange(30.0),
+                "constante": [5.0] * 30,
+                "y": np.arange(30.0),
+            }
+        )
+        dataset = self.upload_csv("constante.csv", frame)
+        prepared = services.prepare(
+            dataset,
+            PreprocessingConfig(
+                target="y", task_type="regression", features=["x", "constante"]
+            ),
+        )
+        self.assertTrue(np.isfinite(prepared.X_train).all())
+
+    def test_unknown_feature_selection_is_reported(self) -> None:
+        dataset = self.numeric_dataset(rows=40)
+        with self.assertRaises(PreprocessingError):
+            services.prepare(
+                dataset,
+                PreprocessingConfig(
+                    target="y", task_type="regression", features=["inexistante"]
+                ),
+            )
+
     def test_missing_threshold_drops_columns(self) -> None:
         frame = pd.DataFrame(
             {

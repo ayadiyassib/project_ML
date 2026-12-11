@@ -281,22 +281,10 @@ class DataPreprocessor:
         if target is not None and target not in frame.columns:
             raise PreprocessingError(f"La colonne cible « {target} » est introuvable.")
 
-        # 1. Drop unusable columns: fully empty ones, plus those above the threshold.
-        ratios = frame.isna().mean()
-        dropped_columns = [
-            column
-            for column in frame.columns
-            if column != target
-            and (ratios[column] >= 1.0 or ratios[column] > config.missing_threshold)
-        ]
-        if dropped_columns:
-            frame = frame.drop(columns=dropped_columns)
-            notes.append(
-                f"{len(dropped_columns)} colonne(s) supprimée(s) : vides ou au-delà du seuil de "
-                f"{int(config.missing_threshold * 100)}% de valeurs manquantes."
-            )
-
-        # 2. Feature selection (explicit from UI, otherwise everything left).
+        # 1. Feature selection (explicit from UI, otherwise everything left).
+        #    The missing-value threshold is deliberately *not* applied here: it is
+        #    a statistical decision and must be computed on the training split
+        #    only (step 7), otherwise the test rows would influence the columns.
         features = [f for f in (config.features or list(frame.columns)) if f in frame.columns]
         features = [f for f in features if f != target]
         if not features:
@@ -307,7 +295,7 @@ class DataPreprocessor:
         X = frame[features].copy()
         y = frame[target].copy() if target is not None else None
 
-        # 3. Datetimes cannot be one-hot encoded directly: normalise to strings.
+        # 2. Datetimes cannot be one-hot encoded directly: normalise to strings.
         datetime_columns = [
             column for column in X.columns if pd.api.types.is_datetime64_any_dtype(X[column])
         ]
@@ -319,7 +307,7 @@ class DataPreprocessor:
                 f"{', '.join(datetime_columns)}."
             )
 
-        # 4. Rows without a target cannot be learned from.
+        # 3. Rows without a target cannot be learned from.
         if y is not None:
             mask = y.notna()
             if not mask.all():
@@ -332,7 +320,7 @@ class DataPreprocessor:
                     "Plus aucune ligne après suppression des cibles manquantes."
                 )
 
-        # 5. Explicit "drop incomplete rows" strategy.
+        # 4. Explicit "drop incomplete rows" strategy.
         if "drop_rows" in (config.numeric_strategy, config.categorical_strategy):
             before = len(X)
             complete = X.notna().all(axis=1)
@@ -347,7 +335,7 @@ class DataPreprocessor:
                     "Toutes les lignes ont été supprimées : choisissez une stratégie d'imputation."
                 )
 
-        # 6. Train/test split (stratified when it is meaningful).
+        # 5. Train/test split (stratified when it is meaningful).
         stratify_vector = None
         if y is not None and config.task_type == "classification" and config.stratify:
             counts = y.value_counts()
@@ -380,6 +368,36 @@ class DataPreprocessor:
                 )
         else:
             X_train, X_test, y_train, y_test = X, None, None, None
+
+        # 6. Column selection computed on the TRAIN split only.
+        #    Dropping a column because it is mostly empty is a statistical
+        #    decision: measuring the ratio on the whole frame would let the test
+        #    rows change which features the model sees (leakage).  The list is
+        #    then applied identically to the test split.
+        if X_train is not None:
+            train_ratios = X_train.isna().mean()
+            dropped_columns = [
+                column
+                for column in X_train.columns
+                if train_ratios[column] >= 1.0
+                or train_ratios[column] > config.missing_threshold
+            ]
+        if dropped_columns:
+            kept = [column for column in X_train.columns if column not in dropped_columns]
+            if not kept:
+                raise PreprocessingError(
+                    "Toutes les variables explicatives dépassent le seuil de valeurs "
+                    "manquantes : réduisez le seuil ou ajustez la sélection."
+                )
+            if X_test is not None:
+                X_test = X_test[kept]
+            X_train = X_train[kept]
+            features = kept
+            notes.append(
+                f"{len(dropped_columns)} colonne(s) supprimée(s) : vides ou au-delà du seuil de "
+                f"{int(config.missing_threshold * 100)}% de valeurs manquantes "
+                f"(seuil calculé sur le train) : {', '.join(dropped_columns)}."
+            )
 
         # 7. Feature families (computed before transformation).
         numeric_features = [
@@ -464,7 +482,7 @@ class DataPreprocessor:
             class_distribution=distribution,
             warnings=notes,
             config=config.to_dict(),
-            df_clean=frame.loc[X.index].copy(),
+            df_clean=frame.loc[X.index].drop(columns=dropped_columns, errors="ignore").copy(),
             X_train_raw=X_train.copy(),
             X_test_raw=X_test.copy() if X_test is not None else None,
             train_rows=int(X_train_matrix.shape[0]),

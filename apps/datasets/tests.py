@@ -178,6 +178,108 @@ class DatasetTestCase(TestCase):
         dataset.delete()
         self.assertFalse(path.exists())
 
+    def test_deleting_a_dataset_removes_artifacts_and_models(self) -> None:
+        """Rows and files of a deleted dataset must not survive as orphans."""
+        from apps.ml_engine.models import TrainedModel
+        from apps.preprocessing import services as prep_services
+
+        user = User.objects.create_user("owner", password="owner-pass-123")
+        dataset = services.create_dataset_from_sample("iris", user=user)
+        project = prep_services.project_dir(dataset)
+        (project / "models").mkdir(parents=True, exist_ok=True)
+        joblib = project / "models" / "model_latest.joblib"
+        joblib.write_bytes(b"fake")
+
+        model = TrainedModel.objects.create(
+            user=user,
+            dataset=dataset,
+            name="Iris RF",
+            algorithm_key="random_forest",
+            task_type="classification",
+            joblib_path=str(joblib),
+        )
+
+        dataset.delete()
+
+        self.assertFalse(project.exists(), "Le dossier d'artefacts doit disparaître.")
+        self.assertFalse(TrainedModel.objects.filter(pk=model.pk).exists())
+
+    def test_prune_artifacts_removes_orphans_but_not_live_projects(self) -> None:
+        from apps.datasets import maintenance
+        from apps.ml_engine.models import TrainedModel
+
+        user = User.objects.create_user("pruner", password="pruner-pass-123")
+        live = services.create_dataset_from_sample("iris", user=user)
+        live_dir = Path(self._tmpdir) / "projects" / str(live.pk)
+        live_dir.mkdir(parents=True, exist_ok=True)
+
+        orphan_dir = Path(self._tmpdir) / "projects" / "11111111-1111-1111-1111-111111111111"
+        orphan_dir.mkdir(parents=True, exist_ok=True)
+        (orphan_dir / "prepared.joblib").write_bytes(b"x")
+
+        stale = TrainedModel.objects.create(
+            user=user,
+            dataset=live,
+            name="Fantôme",
+            algorithm_key="svm",
+            task_type="classification",
+            joblib_path=str(Path(self._tmpdir) / "missing.joblib"),
+        )
+
+        report = maintenance.prune_orphan_artifacts(dry_run=True)
+        self.assertIn(str(orphan_dir), report["orphan_directories"])
+        self.assertIn(str(stale.pk), report["orphan_models"])
+        self.assertTrue(orphan_dir.exists())
+        self.assertTrue(TrainedModel.objects.filter(pk=stale.pk).exists())
+
+        report = maintenance.prune_orphan_artifacts(dry_run=False)
+        self.assertEqual(report["removed_directories"], 1)
+        self.assertFalse(orphan_dir.exists())
+        self.assertTrue(live_dir.exists())
+        self.assertFalse(TrainedModel.objects.filter(pk=stale.pk).exists())
+
+    # -- structural validation ------------------------------------------
+    def test_duplicate_columns_are_rejected(self) -> None:
+        # pandas renames duplicates on read (``age.1``), so the guard is tested
+        # on the normalisation helper where the collision can actually appear.
+        frame = pd.DataFrame([[1, 2, 0]], columns=["age", "age", "label"])
+        with self.assertRaises(services.DatasetError):
+            services._normalise_columns(frame)
+
+    def test_unnamed_index_column_is_dropped(self) -> None:
+        path = self.make_file("index.csv", b",age,label\n0,25,0\n1,30,1\n")
+        frame = services.read_tabular(path)
+        self.assertEqual(list(frame.columns), ["age", "label"])
+
+    def test_unbalanced_quotes_are_rejected(self) -> None:
+        path = self.make_file(
+            "corrompu.csv", b'age,label\n1,"valeur non fermee\n2,1\n'
+        )
+        with self.assertRaises(services.DatasetError) as ctx:
+            services.read_tabular(path)
+        self.assertIn("guillemets", str(ctx.exception))
+
+    def test_undetected_separator_is_reported(self) -> None:
+        path = self.make_file("sep.csv", b"age;label\n25;0\n30;1\n")
+        with patch.object(services, "_sniff_delimiter", return_value=","):
+            with self.assertRaises(services.DatasetError) as ctx:
+                services.read_tabular(path)
+        self.assertIn("Séparateur", str(ctx.exception))
+
+    def test_column_limit_is_enforced(self) -> None:
+        path = self.make_file("large.csv", b"a,b,c\n1,2,3\n")
+        with patch.object(services, "MAX_COLUMNS", 2):
+            with self.assertRaises(services.DatasetError) as ctx:
+                services.read_tabular(path)
+        self.assertIn("Trop de colonnes", str(ctx.exception))
+
+    def test_row_limit_is_enforced(self) -> None:
+        path = self.make_file("long.csv", b"a,b\n1,2\n3,4\n")
+        with patch.object(services, "MAX_ROWS", 1):
+            with self.assertRaises(services.DatasetError) as ctx:
+                services.read_tabular(path)
+        self.assertIn("Trop de lignes", str(ctx.exception))
+
     # -- profiling & preview --------------------------------------------
     def test_profile_detects_kinds_missing_and_duplicates(self) -> None:
         frame = pd.DataFrame(

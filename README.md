@@ -119,6 +119,29 @@ dataset = get_active_dataset(request)          # Dataset | None
 frame   = apps.datasets.services.load_dataframe(dataset)  # DataFrame brut (copie)
 ```
 
+#### Sources de données prises en charge
+
+| Source | Formats | Détails |
+| --- | --- | --- |
+| Upload local | `.csv`, `.tsv`, `.txt`, `.json`, `.xlsx`, `.xls` | 50 Mo maximum, séparateur et encodage (UTF-8, cp1252, latin-1) détectés automatiquement. |
+| Jeux de démonstration | Iris, Titanic, Housing, Wine, clients | Copiés par compte : chaque utilisateur possède ses propres fichiers et artefacts. |
+| Lien direct (URL) | `.csv`, `.tsv`, `.json`, `.xlsx` | `http`/`https` uniquement, fichier public, 50 Mo maximum. Les hôtes locaux/privés (`127.0.0.1`, `192.168.x`, `169.254.169.254`…), les redirections vers le réseau interne et les URL contenant des identifiants sont refusés (protection SSRF). |
+
+Contrôles structurels appliqués à l'import : fichier vide, CSV mal formé
+(guillemets non fermés), séparateur non détecté, en-têtes vides ou dupliqués,
+au-delà de **500 colonnes**, **1 000 000 lignes** ou **1,5 Go** estimés en
+mémoire. Les colonnes d'index anonymes (`Unnamed: 0`) sont retirées.
+
+Maintenance des fichiers :
+
+```bash
+python manage.py prune_artifacts --dry-run   # liste les orphelins
+python manage.py prune_artifacts            # supprime dossiers et lignes orphelines
+```
+
+La suppression d'un dataset efface automatiquement son fichier, son dossier
+`media/projects/<id>/` **et** ses lignes `TrainedModel`.
+
 La session ne contient que l'identifiant :
 
 ```python
@@ -155,7 +178,7 @@ y_train, y_test = prepared.y_train, prepared.y_test   # pandas Series (None en c
 `categorical_features`, `task_type`, `target`, `class_labels`, `class_distribution`,
 `warnings`, `dropped_columns`, `dropped_rows`, `df_clean` et `to_summary()`.
 
-> ⚠️ **Pas de fuite de données** : imputation, encodage, normalisation et bornes IQR sont ajustés sur `X_train` uniquement, puis appliqués à `X_test`. Le découpage train/test a lieu **avant** tout calcul statistique. Toute réutilisation doit passer par `pipeline.transform(...)`, jamais par un `fit` sur les données de test.
+> ⚠️ **Pas de fuite de données** : imputation, encodage, normalisation et bornes IQR sont ajustés sur `X_train` uniquement, puis appliqués à `X_test`. Le découpage train/test a lieu **avant** tout calcul statistique. C'est également vrai pour la suppression des colonnes : le seuil de valeurs manquantes est mesuré **sur le train**, puis la même liste de colonnes est retirée du test (`dropped_columns` le documente). Toute réutilisation doit passer par `pipeline.transform(...)`, jamais par un `fit` sur les données de test.
 
 ### 3. Entraînement et inférence
 

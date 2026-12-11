@@ -41,6 +41,12 @@ from apps.datasets.cache import get_dataframe, invalidate
 from apps.datasets.models import Dataset, human_size
 
 MAX_UPLOAD_BYTES = getattr(settings, "DATA_UPLOAD_MAX_MEMORY_SIZE", 50 * 1024 * 1024)
+
+# Structural guards: a tabular file that exceeds them is refused with a clear
+# message instead of exhausting the worker's memory while profiling it.
+MAX_ROWS = 1_000_000
+MAX_COLUMNS = 500
+MAX_MEMORY_BYTES = 1500 * 1024 * 1024  # 1.5 Go once loaded in pandas
 MAX_PREVIEW_PAGE_SIZE = 100
 DEFAULT_PREVIEW_PAGE_SIZE = 25
 SAMPLE_DIR = Path(settings.BASE_DIR) / "sample_data"
@@ -193,7 +199,19 @@ def _read_delimited(path: Path) -> pd.DataFrame:
     raw = path.read_bytes()[: 512 * 1024]
     encoding = _detect_encoding(raw)
     text_sample = raw.decode(encoding, errors="replace")
+    # Work on complete lines only: a sample cut in the middle of a quoted field
+    # would make the quote-balance check below meaningless.
+    if path.stat().st_size > len(raw) and "\n" in text_sample:
+        text_sample = text_sample.rsplit("\n", 1)[0]
     separator = "\t" if path.suffix.lower() == ".tsv" else _sniff_delimiter(text_sample)
+
+    # Cheap structural control: an odd number of double quotes almost always
+    # means a truncated/corrupted export, which pandas would happily read as
+    # one giant column.
+    if text_sample.count('"') % 2:
+        raise DatasetError(
+            "Fichier CSV mal formé : guillemets non fermés. Vérifiez l'export source."
+        )
 
     try:
         frame = pd.read_csv(
@@ -209,6 +227,17 @@ def _read_delimited(path: Path) -> pd.DataFrame:
 
     if frame.empty:
         raise DatasetError("Le fichier ne contient aucune ligne de données.")
+
+    # A single-column result on a file that clearly uses a separator means the
+    # delimiter detection failed: tell the user instead of importing nonsense.
+    if frame.shape[1] == 1 and path.suffix.lower() != ".tsv":
+        header = text_sample.splitlines()[0] if text_sample.strip() else ""
+        present = [delimiter for delimiter in _DELIMITERS if delimiter in header]
+        if present:
+            raise DatasetError(
+                "Séparateur de colonnes non détecté (candidats : "
+                f"{', '.join(present)}). Réexportez le fichier en CSV standard."
+            )
     return frame
 
 
@@ -266,6 +295,55 @@ def _read_excel(path: Path) -> pd.DataFrame:
     return frame
 
 
+def _normalise_columns(frame: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
+    """Strip column names and drop the unnamed index columns pandas creates.
+
+    Returns the cleaned frame and the list of columns that were dropped so the
+    caller can mention it in a message.
+    """
+    frame = frame.copy()
+    frame.columns = [str(column).strip() for column in frame.columns]
+
+    anonymised = [
+        column
+        for column in frame.columns
+        if not column
+        or column == "nan"
+        or column.startswith("Unnamed:")
+    ]
+    if anonymised:
+        frame = frame.drop(columns=anonymised)
+
+    duplicates = sorted({column for column in frame.columns if list(frame.columns).count(column) > 1})
+    if duplicates:
+        raise DatasetError(
+            "Colonnes en double après nettoyage des en-têtes : "
+            f"{', '.join(duplicates)}. Renommez-les dans le fichier source."
+        )
+    return frame, anonymised
+
+
+def _validate_frame_shape(frame: pd.DataFrame) -> None:
+    """Refuse files that are too wide, too long or too heavy to process."""
+    rows, columns = frame.shape
+    if columns < 1:
+        raise DatasetError("Le fichier ne contient aucune colonne exploitable.")
+    if columns > MAX_COLUMNS:
+        raise DatasetError(
+            f"Trop de colonnes ({columns}). Limite : {MAX_COLUMNS}."
+        )
+    if rows > MAX_ROWS:
+        raise DatasetError(
+            f"Trop de lignes ({rows:,}). Limite : {MAX_ROWS:,}."
+        )
+    estimated = int(frame.memory_usage(deep=False).sum())
+    if estimated > MAX_MEMORY_BYTES:
+        raise DatasetError(
+            f"Le jeu de données est trop volumineux en mémoire ({human_size(estimated)}). "
+            f"Limite : {human_size(MAX_MEMORY_BYTES)}."
+        )
+
+
 def read_tabular(path: str | Path) -> pd.DataFrame:
     """Dispatch to the right reader based on the file extension."""
     file_path = Path(path)
@@ -288,7 +366,8 @@ def read_tabular(path: str | Path) -> pd.DataFrame:
     else:
         frame = _read_delimited(file_path)
 
-    frame.columns = [str(column).strip() for column in frame.columns]
+    frame, _ = _normalise_columns(frame)
+    _validate_frame_shape(frame)
     return frame
 
 
