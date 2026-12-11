@@ -99,6 +99,20 @@ def load_leaderboard(dataset: Dataset) -> List[Dict[str, Any]]:
         return []
 
 
+def load_run_result(dataset: Dataset, run_id: str) -> Optional[Dict[str, Any]]:
+    """Load the per-run result JSON (full metrics and hyperparameters of one run)."""
+    if not run_id:
+        return None
+    path = run_artifacts(dataset, run_id)["result"]
+    if not path.exists():
+        return None
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    return data if isinstance(data, dict) else None
+
+
 def save_leaderboard(dataset: Dataset, leaderboard: List[Dict[str, Any]]) -> None:
     """Persist the leaderboard JSON."""
     path = model_artifacts(dataset)["leaderboard"]
@@ -120,6 +134,10 @@ def record_in_leaderboard(dataset: Dataset, result: TrainingResult) -> List[Dict
         "training_time_ms": round(result.training_time_ms, 2),
         "params": result.params,
         "test_metrics": result.test_metrics,
+        # The run identifiers let the PDF report reopen the champion's own
+        # result file instead of falling back to "whatever ran last".
+        "run_id": result.run_id,
+        "artifact_path": result.artifact_path,
         "is_best": False,
     }
 

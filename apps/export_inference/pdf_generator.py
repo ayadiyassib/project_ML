@@ -15,8 +15,55 @@ from xhtml2pdf import pisa
 
 from apps.datasets.models import Dataset
 from apps.preprocessing.services import load_prepared
-from apps.ml_engine.services import load_latest_result, load_leaderboard
+from apps.ml_engine.services import load_latest_result, load_leaderboard, load_run_result
 from apps.export_inference.exporter import ExportError
+
+
+def _report_model(
+    dataset: Dataset,
+    champion: Dict[str, Any] | None,
+    latest_result: Dict[str, Any] | None,
+) -> tuple[Dict[str, Any] | None, str]:
+    """Return the model the report must describe, plus an optional warning.
+
+    The report is an audit of the *champion*, so its hyperparameters and
+    metrics must come from the champion's own run file.  Only when that file
+    is missing (leaderboards written by older versions, pruned artefacts) do
+    we fall back to the leaderboard row, and the caller is told so.
+    """
+    if champion:
+        stored = load_run_result(dataset, str(champion.get("run_id") or ""))
+        if stored:
+            stored.setdefault("run_id", champion.get("run_id"))
+            stored.setdefault("artifact_path", champion.get("artifact_path"))
+            stored["has_train_metrics"] = bool(stored.get("train_metrics"))
+            return stored, ""
+
+        rebuilt = {
+            "algo_key": champion.get("algo_key", ""),
+            "algo_name": champion.get("algo_name", ""),
+            "task_type": champion.get("task_type", ""),
+            "params": champion.get("params") or {},
+            "training_time_ms": champion.get("training_time_ms"),
+            "test_metrics": champion.get("test_metrics") or {},
+            "cv_mean": champion.get("cv_mean"),
+            "cv_std": champion.get("cv_std"),
+            "cv_scores": [],
+            "cv_error": None,
+            "run_id": champion.get("run_id", ""),
+            "artifact_path": champion.get("artifact_path", ""),
+            "train_metrics": {},
+            "has_train_metrics": False,
+        }
+        return rebuilt, (
+            "Le fichier de résultats de l'exécution championne est introuvable "
+            "(classement antérieur à la journalisation des exécutions ou artefact supprimé) : "
+            "les hyperparamètres et les métriques de test proviennent du classement, "
+            "les métriques d'entraînement et les scores par pli ne sont pas disponibles."
+        )
+    if latest_result:
+        latest_result["has_train_metrics"] = bool(latest_result.get("train_metrics"))
+    return latest_result, "Aucun classement disponible : le rapport décrit la dernière exécution."
 
 
 def build_report_context(dataset: Dataset) -> Dict[str, Any]:
@@ -30,6 +77,13 @@ def build_report_context(dataset: Dataset) -> Dict[str, Any]:
     if leaderboard:
         champion = next((b for b in leaderboard if b.get("is_best")), leaderboard[0])
 
+    report_model, report_notice = _report_model(dataset, champion, latest_result)
+
+    # Surface a mismatch instead of silently describing another model.
+    last_run = None
+    if latest_result and report_model and latest_result.get("run_id") != report_model.get("run_id"):
+        last_run = latest_result
+
     prep_config = prepared.config if prepared else {}
 
     return {
@@ -37,6 +91,9 @@ def build_report_context(dataset: Dataset) -> Dict[str, Any]:
         "prepared": prepared,
         "prep_config": prep_config,
         "latest_result": latest_result,
+        "report_model": report_model,
+        "report_notice": report_notice,
+        "last_run": last_run,
         "leaderboard": leaderboard,
         "champion": champion,
         "generated_at": datetime.datetime.now().strftime("%d/%m/%Y à %H:%M"),

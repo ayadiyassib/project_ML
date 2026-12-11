@@ -19,6 +19,7 @@ from apps.datasets.state import SESSION_KEY
 from apps.preprocessing.config import PreprocessingConfig
 from apps.preprocessing import services as prep_services
 from apps.ml_engine.services import train_model_for_dataset
+from apps.ml_engine import services as ml_services
 from apps.export_inference.exporter import (
     get_standalone_pipeline,
     export_model_joblib,
@@ -306,3 +307,69 @@ class ExporterTests(TestCase):
         self.assertIn("Visualisations", html)
         self.assertIn("Réserves d'Interprétation", html)
         self.assertIn("Chaque graphique Plotly", html)
+
+    # -- champion consistency -------------------------------------------
+    def _train_runner_up(self) -> None:
+        """Train a second algorithm so the latest run is not the champion anymore."""
+        train_model_for_dataset(
+            dataset=self.dataset,
+            algo_key="random_forest",
+            params={"n_estimators": 10, "max_depth": 3},
+            cv_folds=2,
+        )
+
+    def _force_champion(self, algo_key: str) -> None:
+        """Make ``algo_key`` the best-scored row of the leaderboard."""
+        board = ml_services.load_leaderboard(self.dataset)
+        for row in board:
+            row["summary_score"] = 0.99 if row["algo_key"] == algo_key else 0.10
+            row["is_best"] = row["algo_key"] == algo_key
+        board.sort(key=lambda row: row["summary_score"], reverse=True)
+        ml_services.save_leaderboard(self.dataset, board)
+
+    def test_leaderboard_records_the_run_identity(self):
+        board = ml_services.load_leaderboard(self.dataset)
+        self.assertTrue(board)
+        for row in board:
+            self.assertTrue(row.get("run_id"), msg=row)
+            self.assertTrue(str(row.get("artifact_path", "")).endswith(".joblib"))
+
+    def test_report_describes_the_champion_not_the_last_run(self):
+        from apps.export_inference.pdf_generator import build_report_context
+
+        self._train_runner_up()          # latest run = random forest
+        self._force_champion("logistic_regression")
+
+        context = build_report_context(self.dataset)
+        champion_row = next(row for row in context["leaderboard"] if row["is_best"])
+
+        self.assertEqual(context["champion"]["algo_key"], "logistic_regression")
+        self.assertEqual(context["report_model"]["algo_key"], "logistic_regression")
+        self.assertEqual(context["report_model"]["run_id"], champion_row["run_id"])
+        self.assertEqual(context["report_model"]["params"]["C"], 1.0)
+        self.assertTrue(context["report_model"]["has_train_metrics"])
+        self.assertTrue(context["report_model"]["train_metrics"])
+
+        # The last run is surfaced explicitly instead of replacing the champion.
+        self.assertEqual(context["last_run"]["algo_key"], "random_forest")
+
+    def test_report_falls_back_to_classement_when_run_file_is_missing(self):
+        from django.template.loader import get_template
+        from apps.export_inference.pdf_generator import build_report_context
+
+        self._train_runner_up()
+        self._force_champion("logistic_regression")
+
+        board = ml_services.load_leaderboard(self.dataset)
+        champion_row = next(row for row in board if row["is_best"])
+        ml_services.run_artifacts(self.dataset, champion_row["run_id"])["result"].unlink()
+
+        context = build_report_context(self.dataset)
+        self.assertEqual(context["report_model"]["algo_key"], "logistic_regression")
+        self.assertEqual(context["report_model"]["params"]["C"], 1.0)
+        self.assertFalse(context["report_model"]["has_train_metrics"])
+        self.assertIn("introuvable", context["report_notice"])
+
+        html = get_template("export_inference/pdf_report_template.html").render(context)
+        self.assertIn("Traçabilité incomplète", html)
+        self.assertIn("scores du jeu d'entraînement ne sont pas disponibles", html)

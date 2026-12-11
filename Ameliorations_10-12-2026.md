@@ -810,6 +810,25 @@ le nom de la personne qui l'a réalisée sur la ligne correspondante.
     xhtml2pdf) a été retirée pour supprimer l'avertissement. Les CSV de
     prédictions sont datés par exécution (`predictions_<run_id>.csv`) sans
     écraser ceux des autres exécutions, avec un raccourci « latest ».
+- [x] **M4 — Corriger le rapport PDF qui décrivait le dernier modèle entraîné
+  au lieu du champion** (correctif du 11/12/2026, après un signalement
+  d'utilisateur).
+  - **Réalisé par (nom) :** abajja
+  - **Commentaire :** l'en-tête lisait le classement (champion) mais les
+    sections 3 (hyperparamètres) et 4 (métriques) lisaient `latest_result.json`,
+    fichier unique réécrit à chaque entraînement : après un MLP puis un KNN, le
+    rapport affichait « champion MLP » avec les hyperparamètres du KNN.
+    `record_in_leaderboard` enregistre désormais `run_id` et `artifact_path` par
+    entrée ; `_report_model()` recharge `result_<run_id>.json` du champion et
+    les sections 3 et 4 le décrivent. Si l'artefact d'exécution manque
+    (classements antérieurs), les hyperparamètres et métriques de test
+    proviennent du classement avec un encart « Traçabilité incomplète » et des
+    tirets pour les scores d'entraînement. Une mention « Dernière exécution de
+    l'atelier : X » signale tout écart au lieu de le masquer. Tests :
+    identité d'exécution dans le classement, description du champion quand le
+    dernier run diffère, repli explicite quand le fichier de résultats manque.
+    Vérifié sur le dataset Coffee_Chain : champion MLP décrit, KNN cité comme
+    dernière exécution (réentraîner le MLP une fois complète son `run_id`).
 - [x] **M4 — Ne plus renvoyer d'exceptions brutes** dans l'HTML HTMX ni dans les
   messages de téléchargement.
   - **Réalisé par (nom) :** abajja

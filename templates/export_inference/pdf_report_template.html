@@ -123,6 +123,15 @@
             margin-bottom: 14px;
         }
 
+        .box-warning {
+            background-color: #fffbeb;
+            border: 1px solid #fde68a;
+            border-left: 4px solid #d97706;
+            padding: 10px 14px;
+            border-radius: 4px;
+            margin-bottom: 14px;
+        }
+
         .score-big {
             font-size: 18pt;
             font-weight: bold;
@@ -237,19 +246,33 @@
     {% endif %}
 
     <!-- 3. Champion Model Configuration -->
-    {% if latest_result %}
-    <h2>3. Configuration &amp; Hyperparamètres du Modèle</h2>
+    {% if report_model %}
+    <h2>3. Configuration &amp; Hyperparamètres du Modèle Champion</h2>
     <div class="box-highlight">
-        <strong>Algorithme sélectionné :</strong> {{ latest_result.algo_name }} ({{ latest_result.algo_key }})<br>
-        <strong>Temps d'exécution :</strong> {{ latest_result.training_time_ms }} ms &bull;
-        <strong>Validation croisée :</strong> {{ latest_result.cv_scores|length }} plis (K-Fold){% if latest_result.cv_scores %} &bull; moyenne {{ latest_result.cv_mean }} ± {{ latest_result.cv_std }}{% endif %}<br>
-        <strong>Identifiant d'exécution :</strong> {{ latest_result.run_id|default:"—" }} &bull;
-        <strong>Artefact modèle :</strong> {{ latest_result.artifact_path|default:"—" }}
+        <strong>Algorithme sélectionné :</strong> {{ report_model.algo_name }} ({{ report_model.algo_key }})<br>
+        <strong>Temps d'exécution :</strong> {{ report_model.training_time_ms|default:"—" }} ms &bull;
+        <strong>Validation croisée :</strong> {% if report_model.cv_scores %}{{ report_model.cv_scores|length }} plis (K-Fold) &bull; moyenne {{ report_model.cv_mean }} ± {{ report_model.cv_std }}{% else %}non disponible{% endif %}<br>
+        <strong>Identifiant d'exécution :</strong> {{ report_model.run_id|default:"—" }} &bull;
+        <strong>Artefact modèle :</strong> {{ report_model.artifact_path|default:"—" }}
     </div>
 
-    {% if latest_result.cv_error %}
+    {% if report_notice %}
+    <div class="box-warning">
+        <strong>Traçabilité incomplète :</strong> {{ report_notice }}
+    </div>
+    {% endif %}
+
+    {% if last_run %}
+    <div class="box-warning">
+        <strong>Dernière exécution de l'atelier :</strong> {{ last_run.algo_name }} ({{ last_run.algo_key }}),
+        score {{ last_run.summary_score }} — elle n'est pas le champion retenu ci-dessus.
+        Les sections 3 et 4 décrivent bien le champion.
+    </div>
+    {% endif %}
+
+    {% if report_model.cv_error %}
     <div class="box-highlight">
-        <strong>Validation croisée non calculée :</strong> {{ latest_result.cv_error }}
+        <strong>Validation croisée non calculée :</strong> {{ report_model.cv_error }}
     </div>
     {% endif %}
 
@@ -261,7 +284,7 @@
             </tr>
         </thead>
         <tbody>
-            {% for param_name, param_val in latest_result.params.items %}
+            {% for param_name, param_val in report_model.params.items %}
             <tr>
                 <td><strong>{{ param_name }}</strong></td>
                 <td>{{ param_val }}</td>
@@ -274,6 +297,12 @@
 
     <!-- 4. Performance Metrics -->
     <h2>4. Évaluation Complète des Performances</h2>
+    {% if not report_model.has_train_metrics %}
+    <div class="box-warning">
+        Les scores du jeu d'entraînement ne sont pas disponibles pour l'exécution championne
+        (artefact de résultats absent) ; seuls les scores de test du classement sont affichés.
+    </div>
+    {% endif %}
     <table>
         <thead>
             <tr>
@@ -284,80 +313,80 @@
             </tr>
         </thead>
         <tbody>
-            {% if latest_result.task_type == 'classification' %}
+            {% if report_model.task_type == 'classification' %}
             <tr>
                 <td><strong>Exactitude (Accuracy)</strong></td>
-                <td>{{ latest_result.train_metrics.accuracy_pct }}%</td>
-                <td><strong>{{ latest_result.test_metrics.accuracy_pct }}%</strong></td>
+                <td>{% if report_model.has_train_metrics %}{{ report_model.train_metrics.accuracy_pct }}%{% else %}—{% endif %}</td>
+                <td><strong>{{ report_model.test_metrics.accuracy_pct }}%</strong></td>
                 <td class="text-muted">Part des prédictions parfaitement exactes</td>
             </tr>
             <tr>
                 <td><strong>F1-Score (Pondéré)</strong></td>
-                <td>{{ latest_result.train_metrics.f1 }}</td>
-                <td><strong>{{ latest_result.test_metrics.f1 }}</strong></td>
+                <td>{% if report_model.has_train_metrics %}{{ report_model.train_metrics.f1 }}{% else %}—{% endif %}</td>
+                <td><strong>{{ report_model.test_metrics.f1 }}</strong></td>
                 <td class="text-muted">Moyenne harmonique précision / rappel</td>
             </tr>
             <tr>
                 <td><strong>Précision Moyenne</strong></td>
-                <td>{{ latest_result.train_metrics.precision }}</td>
-                <td>{{ latest_result.test_metrics.precision }}</td>
+                <td>{% if report_model.has_train_metrics %}{{ report_model.train_metrics.precision }}{% else %}—{% endif %}</td>
+                <td>{{ report_model.test_metrics.precision }}</td>
                 <td class="text-muted">Fiabilité des prédictions positives</td>
             </tr>
             <tr>
                 <td><strong>Rappel Moyen (Recall)</strong></td>
-                <td>{{ latest_result.train_metrics.recall }}</td>
-                <td>{{ latest_result.test_metrics.recall }}</td>
+                <td>{% if report_model.has_train_metrics %}{{ report_model.train_metrics.recall }}{% else %}—{% endif %}</td>
+                <td>{{ report_model.test_metrics.recall }}</td>
                 <td class="text-muted">Capacité à détecter tous les positifs</td>
             </tr>
-            {% if latest_result.test_metrics.roc_auc %}
+            {% if report_model.test_metrics.roc_auc %}
             <tr>
                 <td><strong>ROC-AUC Score</strong></td>
                 <td>—</td>
-                <td><strong>{{ latest_result.test_metrics.roc_auc }}</strong></td>
+                <td><strong>{{ report_model.test_metrics.roc_auc }}</strong></td>
                 <td class="text-muted">Aire sous la courbe ROC (discrimination)</td>
             </tr>
             {% endif %}
 
-            {% elif latest_result.task_type == 'regression' %}
+            {% elif report_model.task_type == 'regression' %}
             <tr>
                 <td><strong>Coefficient R²</strong></td>
-                <td>{{ latest_result.train_metrics.r2 }}</td>
-                <td><strong>{{ latest_result.test_metrics.r2 }}</strong></td>
+                <td>{% if report_model.has_train_metrics %}{{ report_model.train_metrics.r2 }}{% else %}—{% endif %}</td>
+                <td><strong>{{ report_model.test_metrics.r2 }}</strong></td>
                 <td class="text-muted">Variance expliquée par le modèle</td>
             </tr>
             <tr>
                 <td><strong>R² Ajusté</strong></td>
-                <td>{{ latest_result.train_metrics.r2_adjusted }}</td>
-                <td>{{ latest_result.test_metrics.r2_adjusted }}</td>
+                <td>{% if report_model.has_train_metrics %}{{ report_model.train_metrics.r2_adjusted }}{% else %}—{% endif %}</td>
+                <td>{{ report_model.test_metrics.r2_adjusted }}</td>
                 <td class="text-muted">R² corrigé pour le nombre de variables</td>
             </tr>
             <tr>
                 <td><strong>RMSE (Racine MSE)</strong></td>
-                <td>{{ latest_result.train_metrics.rmse }}</td>
-                <td><strong>{{ latest_result.test_metrics.rmse }}</strong></td>
+                <td>{% if report_model.has_train_metrics %}{{ report_model.train_metrics.rmse }}{% else %}—{% endif %}</td>
+                <td><strong>{{ report_model.test_metrics.rmse }}</strong></td>
                 <td class="text-muted">Erreur type moyenne dans l'unité cible</td>
             </tr>
             <tr>
                 <td><strong>MAE (Erreur Absolue)</strong></td>
-                <td>{{ latest_result.train_metrics.mae }}</td>
-                <td>{{ latest_result.test_metrics.mae }}</td>
+                <td>{% if report_model.has_train_metrics %}{{ report_model.train_metrics.mae }}{% else %}—{% endif %}</td>
+                <td>{{ report_model.test_metrics.mae }}</td>
                 <td class="text-muted">Écart absolu moyen des prédictions</td>
             </tr>
 
-            {% elif latest_result.task_type == 'clustering' %}
+            {% elif report_model.task_type == 'clustering' %}
             <tr>
                 <td><strong>Score de Silhouette</strong></td>
-                <td colspan="2"><strong>{{ latest_result.test_metrics.silhouette }}</strong></td>
+                <td colspan="2"><strong>{{ report_model.test_metrics.silhouette }}</strong></td>
                 <td class="text-muted">Qualité de partitionnement [-1 à 1]</td>
             </tr>
             <tr>
                 <td><strong>Indice Davies-Bouldin</strong></td>
-                <td colspan="2">{{ latest_result.test_metrics.davies_bouldin }}</td>
+                <td colspan="2">{{ report_model.test_metrics.davies_bouldin }}</td>
                 <td class="text-muted">Plus faible = meilleure séparation</td>
             </tr>
             <tr>
                 <td><strong>Inertie Totale (WCSS)</strong></td>
-                <td colspan="2">{{ latest_result.test_metrics.inertia }}</td>
+                <td colspan="2">{{ report_model.test_metrics.inertia }}</td>
                 <td class="text-muted">Somme des carrés intra-cluster</td>
             </tr>
             {% endif %}
