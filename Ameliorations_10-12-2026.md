@@ -589,13 +589,9 @@ le nom de la personne qui l'a réalisée sur la ligne correspondante.
     loopback, link-local et réservées. Un `HTTPRedirectHandler` dédié revalide
     chaque redirection. Timeout 20 s et plafond de taille conservés. Tests
     ajoutés (`127.0.0.1`, `localhost`, `192.168.x`, `169.254.169.254`,
-    `file://`, identifiants dans l'URL).
-    *Correctif du 11/12 :* les adresses IPv6 d'encapsulation (`64:ff9b::/96`
-    NAT64, `::ffff:0:0/96`) sont désormais déballées et c'est l'IPv4 contenue
-    qui est contrôlée ; sinon `github.com`, résolu en NAT64 par certains DNS,
-    était refusé à tort comme hôte privé. Les URL de page GitHub (`/blob/`,
-    `/raw/`) sont réécrites vers `raw.githubusercontent.com`, et une réponse
-    HTML est refusée avec un message invitant à utiliser le lien « Raw ».
+    `file://`, identifiants dans l'URL). Deux faux positifs corrigés le
+    11/12/2026 (IPv6 NAT64, liens de page GitHub) : détail dans la checklist
+    Membre 2.
 - [x] **M1 — Préparer une configuration de production sûre** : secrets dans
   l'environnement, `DEBUG=False`, hôtes autorisés, HTTPS et cookies sécurisés.
   - **Réalisé par (nom) :** abajja
@@ -667,6 +663,31 @@ le nom de la personne qui l'a réalisée sur la ligne correspondante.
     formats, la limite de 50 Mo et les refus de sécurité. Le lien direct
     accepte `.csv/.tsv/.json/.xlsx` publics en http/https ; les connecteurs
     propriétaires (Google Sheets, Kaggle) ne sont pas prétendus supportés.
+- [x] **M2 — Corriger l'import distant refusé à tort et les liens de page GitHub**
+  (correctif du 11/12/2026, après un signalement d'utilisateur).
+  - **Réalisé par (nom) :** abajja
+  - **Commentaire :** deux causes distinctes derrière le message « Les adresses
+    locales ou privées ne sont pas autorisées ».
+    1. **Faux positif SSRF :** sur les réseaux équipés d'une passerelle NAT64,
+    `socket.getaddrinfo("github.com", …)` renvoie `64:ff9b::8c52:7904`, bloc
+    que Python 3.13 marque `is_reserved` ; le contrôle refusait donc *toutes*
+    les adresses encapsulées, donc tout import depuis GitHub. `_is_public_ip`
+    déballe désormais les IPv6 d'encapsulation (`64:ff9b::/96` NAT64 et
+    `::ffff:0:0/96` IPv4-mapped) et applique le contrôle à l'IPv4 contenue :
+    `64:ff9b::8c52:7904` est acceptée, `64:ff9b::127.0.0.1` et
+    `::ffff:192.168.1.10` restent refusées.
+    2. **Mauvaise URL :** `github.com/<owner>/<repo>/blob/<ref>/<fichier>` est
+    une page HTML, pas le fichier. `_normalise_remote_url` réécrit
+    `/blob/`, `/raw/` et `/blame/` vers `raw.githubusercontent.com`, donc coller
+    l'adresse de la barre d'adresse suffit. Une réponse HTML (en-tête ou
+    contenu) est refusée avec un message explicite invitant à utiliser « Raw »
+    au lieu d'être parsée comme du CSV.
+    Aide sous le champ URL et README mis à jour. Tests :
+    `test_public_ipv6_wrappers_are_not_mistaken_for_private_hosts`,
+    `test_github_blob_urls_are_rewritten_to_the_raw_file`,
+    `test_html_page_is_refused_with_an_explicit_message`.
+    Vérifié de bout en bout sur le lien signalé → `Leads.csv` (208 Ko,
+    1 265 × 13).
 - [x] **M2 — Nettoyer les artefacts et lignes `TrainedModel` associés à la
   suppression d'un dataset** et ajouter un contrôle des fichiers orphelins.
   - **Réalisé par (nom) :** abajja
