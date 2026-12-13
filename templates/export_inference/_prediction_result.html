@@ -1,10 +1,10 @@
 {% load l10n %}
 {% if prediction_result %}
-<div class="p-6 bg-card/90 border border-primary/40 rounded-2xl space-y-4 animate-fade-in shadow-indigo-950/20">
+<div class="space-y-4 rounded-xl border border-primary/40 bg-card p-6">
     <div class="flex items-center justify-between border-b border-border pb-3">
         <div class="flex items-center gap-2">
-            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span class="text-xs font-semibold text-foreground font-mono">Résultat de la Prédiction</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-success animate-pulse"></span>
+            <span class="text-xs font-semibold text-foreground font-mono">Résultat de la prédiction</span>
         </div>
         <span class="text-xs font-mono px-2 py-0.5 rounded border border-primary/30 text-primary bg-primary/5 dark:border-primary/30 dark:text-primary dark:bg-primary/10">
             {{ prediction_result.task_type }}
@@ -14,16 +14,16 @@
     <!-- Main Output -->
     <div class="text-center py-2 space-y-1">
         <span class="text-xs font-mono text-muted-foreground dark:text-muted-foreground">
-            {% if prediction_result.task_type == 'classification' %}Classe Estimée
-            {% elif prediction_result.task_type == 'regression' %}Valeur Continue Estimée
-            {% else %}Grappe / Segment Assigné{% endif %}
+            {% if prediction_result.task_type == 'classification' %}Classe estimée
+            {% elif prediction_result.task_type == 'regression' %}Valeur continue estimée
+            {% else %}Grappe / segment assigné{% endif %}
         </span>
         <div class="text-3xl font-bold font-mono text-foreground dark:text-foreground tracking-tight">
             {{ prediction_result.prediction }}
         </div>
         {% if prediction_result.confidence is not None %}
         <div class="text-xs text-muted-foreground dark:text-muted-foreground mt-1">
-            Indice de Confiance : <strong class="text-success dark:text-success font-mono">{{ prediction_result.confidence }}%</strong>
+            Indice de confiance : <strong class="text-success dark:text-success font-mono">{{ prediction_result.confidence }}%</strong>
         </div>
         {% endif %}
     </div>
@@ -32,7 +32,7 @@
     {% if prediction_result.probabilities %}
     <div class="space-y-2 pt-2 border-t border-border/80">
         <div class="text-xs font-mono text-muted-foreground">
-            Probabilités par Modalité :
+            Probabilités par modalité :
         </div>
         <div class="space-y-2">
             {% for cls_label, pct in prediction_result.probabilities.items %}

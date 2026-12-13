@@ -164,8 +164,8 @@ class ExporterTests(TestCase):
             "category": "B",
         })
         self.assertEqual(res.status_code, 200)
-        self.assertContains(res, "Résultat de la Prédiction")
-        self.assertContains(res, "Indice de Confiance")
+        self.assertContains(res, "Résultat de la prédiction")
+        self.assertContains(res, "Indice de confiance")
 
     def test_pdf_report_generation(self):
         """Verify that xhtml2pdf compiles a valid PDF starting with %PDF."""
