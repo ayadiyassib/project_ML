@@ -1,0 +1,108 @@
+/* ML Studio — only what tokens and Basecoat cannot express. */
+
+[x-cloak] {
+    display: none !important;
+}
+
+html,
+body {
+    min-height: 100%;
+}
+
+/* Skip link */
+.skip-link {
+    position: fixed;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 100;
+    transform: translateY(-200%);
+    border-radius: var(--radius);
+    background: var(--primary);
+    color: var(--primary-foreground);
+    padding: 0.5rem 0.875rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    transition: transform 150ms ease;
+}
+
+.skip-link:focus-visible {
+    transform: translateY(0);
+}
+
+/* One focus treatment for the whole studio. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+}
+
+/* HTMX loading indicator */
+.htmx-indicator {
+    opacity: 0;
+    transition: opacity 150ms ease;
+}
+
+.htmx-request .htmx-indicator,
+.htmx-request.htmx-indicator {
+    opacity: 1;
+}
+
+/* Plotly containers */
+.ml-chart {
+    width: 100%;
+    min-height: 120px;
+}
+
+.ml-chart .modebar {
+    opacity: 0;
+    transition: opacity 150ms ease;
+}
+
+.ml-chart:hover .modebar,
+.ml-chart:focus-within .modebar {
+    opacity: 1;
+}
+
+/* Quiet scrollbars */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+}
+
+*::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 9999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+    background: var(--muted-foreground);
+}
+
+/* Transitional aliases for templates not yet migrated. */
+.font-display {
+    font-family: var(--font-sans);
+}
+
+.tracking-label {
+    letter-spacing: 0;
+}
+
+/* Respect reduced motion everywhere. */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

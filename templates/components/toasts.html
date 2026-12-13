@@ -1,49 +1,25 @@
-<!-- Flash Notifications & Toasts (Alpine.js) -->
-<div id="toast-container" {% if oob %}hx-swap-oob="true"{% endif %} class="fixed bottom-5 right-5 z-50 flex flex-col space-y-2 pointer-events-none">
-    {% if messages %}
-        {% for message in messages %}
-        <div x-data="{ show: true }" 
-             x-show="show" 
-             x-init="setTimeout(() => show = false, 4000)"
-             x-transition:enter="transition ease-out duration-300 transform"
-             x-transition:enter-start="opacity-0 translate-y-2"
-             x-transition:enter-end="opacity-100 translate-y-0"
-             x-transition:leave="transition ease-in duration-200 transform"
-             x-transition:leave-start="opacity-100 translate-y-0"
-             x-transition:leave-end="opacity-0 translate-y-2"
-             class="pointer-events-auto flex items-center space-x-3 max-w-md p-4 rounded-xl shadow-xl border backdrop-blur-md 
-                    {% if message.tags == 'error' %}bg-rose-950/90 text-rose-200 border-rose-800/80
-                    {% elif message.tags == 'warning' %}bg-amber-950/90 text-amber-200 border-amber-800/80
-                    {% elif message.tags == 'success' %}bg-emerald-950/90 text-emerald-200 border-emerald-800/80
-                    {% else %}bg-slate-900/90 text-slate-200 border-slate-700/80{% endif %}">
-            
-            <div class="shrink-0">
-                {% if message.tags == 'error' %}
-                <svg class="w-5 h-5 text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                {% elif message.tags == 'success' %}
-                <svg class="w-5 h-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                {% else %}
-                <svg class="w-5 h-5 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                {% endif %}
-            </div>
-
-            <div class="flex-1 text-sm font-medium">
-                {{ message }}
-            </div>
-
-            <button @click="show = false" class="text-slate-400 hover:text-white shrink-0 ml-2">
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-            </button>
+<!-- Flash messages rendered as Basecoat toasts. Kept as an OOB target for HTMX. -->
+<ol id="toast-container"
+    class="toaster fixed bottom-4 end-4 z-50 w-[min(24rem,calc(100vw-2rem))]"
+    role="list"
+    aria-label="Notifications"
+    {% if oob %}hx-swap-oob="true"{% endif %}>
+    {% for message in messages %}
+    <li class="toast"
+        data-category="{% if message.tags == 'error' %}error{% elif message.tags == 'warning' %}warning{% elif message.tags == 'success' %}success{% else %}info{% endif %}"
+        data-duration="{% if message.tags == 'error' %}6000{% else %}4000{% endif %}">
+        <div class="toast-content" role="{% if message.tags == 'error' %}alert{% else %}status{% endif %}" aria-atomic="true">
+            <section>
+                <p class="text-sm font-medium">{{ message }}</p>
+            </section>
+            <footer>
+                <button type="button" class="btn" data-variant="ghost" data-size="icon-sm" aria-label="Fermer la notification">
+                    <svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M18 6 6 18M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </footer>
         </div>
-        {% endfor %}
-    {% endif %}
-</div>
-
+    </li>
+    {% endfor %}
+</ol>

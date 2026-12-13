@@ -3,14 +3,10 @@ Core Views for ML Studio Dashboard, Landing Page, and Workspace Management.
 """
 
 from django.shortcuts import render, redirect
-from django.contrib import messages
-from django.contrib.auth.models import User
-from django.db.models import Sum
 from django.views.decorators.http import require_POST
 from apps.accounts.decorators import studio_login_required
-from apps.core.context_processors import DEFAULT_PROJECT_STATE
-from apps.datasets.models import Dataset, human_size
-from apps.ml_engine.models import TrainedModel
+from apps.core.context_processors import DEFAULT_PROJECT_STATE, _completed_steps
+from apps.datasets.services import available_samples
 
 
 def root_view(request):
@@ -23,82 +19,109 @@ def root_view(request):
     return render(request, "core/landing.html")
 
 
-@studio_login_required
-def dashboard_view(request):
-    """
-    Renders the main Studio overview dashboard.
-    Enriched with platform-wide KPIs when viewed by an administrator.
-    """
-    state = request.session.get("project_state", DEFAULT_PROJECT_STATE)
-    
-    # Overview metrics
-    context = {
-        "title": "Vue d'ensemble du Studio",
-        "state": state,
-        "pipeline_steps": [
-            {
-                "num": 1,
-                "name": "Ingestion de Données",
-                "desc": "Import CSV, XLSX, JSON ou datasets de référence (California Housing, Iris, Titanic, Wine).",
-                "url": "datasets:index",
-                "done": bool(state.get("dataset_name")),
-                "icon": "database",
-            },
-            {
-                "num": 2,
-                "name": "Exploration EDA",
-                "desc": "Profiling statistique complet, détection des types, valeurs manquantes et graphiques Plotly interactifs.",
-                "url": "eda:index",
-                "done": bool(state.get("dataset_name")),
-                "icon": "chart",
-            },
-            {
-                "num": 3,
-                "name": "Prétraitement & Features",
-                "desc": "Imputation, One-Hot/Label Encoding, Standard/MinMax Scalers sans fuite d'information (data leakage).",
-                "url": "preprocessing:index",
-                "done": state.get("preprocessing_done", False),
-                "icon": "adjustments",
-            },
-            {
-                "num": 4,
-                "name": "Modélisation (11 Algorithmes)",
-                "desc": "Configuration des hyperparamètres, Cross-Validation K-Fold et calcul des métriques (Accuracy, RMSE, Silhouette, etc.).",
-                "url": "ml_engine:index",
-                "done": state.get("model_trained", False),
-                "icon": "cpu",
-            },
-            {
-                "num": 5,
-                "name": "Diagnostics & Visualisations",
-                "desc": "Matrices de confusion, courbes ROC, résidus, projections PCA 2D et feature importances.",
-                "url": "model_viz:index",
-                "done": state.get("model_trained", False),
-                "icon": "presentation",
-            },
-            {
-                "num": 6,
-                "name": "Export & Inférence en direct",
-                "desc": "Sauvegarde du pipeline complet en .joblib, bac à sable de prédiction en temps réel et rapport PDF exécutif.",
-                "url": "export_inference:index",
-                "done": state.get("model_trained", False),
-                "icon": "download",
-            },
-        ],
+def _next_step(state):
+    """The one action the dashboard should recommend."""
+    if not state.get("dataset_name"):
+        return {
+            "num": 1,
+            "label": "Charger un dataset",
+            "description": "Importez un fichier CSV, Excel ou JSON, ou partez d'un jeu de démonstration.",
+            "cta": "Charger un dataset",
+            "url": "datasets:index",
+        }
+    if not state.get("preprocessing_done"):
+        return {
+            "num": 3,
+            "label": "Prétraiter les données",
+            "description": "Choisissez la cible, les variables et les transformations avant l'entraînement.",
+            "cta": "Configurer le prétraitement",
+            "url": "preprocessing:index",
+        }
+    if not state.get("model_trained"):
+        return {
+            "num": 4,
+            "label": "Entraîner un modèle",
+            "description": "Le prétraitement est prêt. Choisissez un algorithme et lancez la validation croisée.",
+            "cta": "Entraîner un modèle",
+            "url": "ml_engine:index",
+        }
+    return {
+        "num": 5,
+        "label": "Explorer les diagnostics",
+        "description": "Analysez les performances, les erreurs et les variables importantes du modèle.",
+        "cta": "Voir les diagnostics",
+        "url": "model_viz:index",
     }
 
-    # 🛡️ Injection des statistiques globales pour l'Administrateur
-    if request.user.is_staff or request.user.is_superuser:
-        total_storage = Dataset.objects.aggregate(total=Sum("size_bytes"))["total"] or 0
-        context["admin_stats"] = {
-            "total_users": User.objects.count(),
-            "active_users": User.objects.filter(is_active=True).count(),
-            "total_datasets": Dataset.objects.count(),
-            "total_models": TrainedModel.objects.count(),
-            "storage_used_bytes": total_storage,
-            "storage_used_human": human_size(total_storage),
-        }
 
+@studio_login_required
+def dashboard_view(request):
+    """The studio overview: where the project is, and what to do next."""
+    state = request.session.get("project_state", DEFAULT_PROJECT_STATE)
+    completed = _completed_steps(state)
+    next_step = _next_step(state)
+
+    steps = [
+        {
+            "num": 1,
+            "name": "Données",
+            "description": "Importer et profiler le jeu de données.",
+            "url": "datasets:index",
+            "done": 1 in completed,
+            "current": next_step["num"] == 1,
+        },
+        {
+            "num": 2,
+            "name": "Exploration",
+            "description": "Repérer les distributions, valeurs manquantes et corrélations.",
+            "url": "eda:index",
+            "done": 2 in completed,
+            "current": next_step["num"] == 2,
+        },
+        {
+            "num": 3,
+            "name": "Prétraitement",
+            "description": "Nettoyer, encoder et découper sans fuite de données.",
+            "url": "preprocessing:index",
+            "done": 3 in completed,
+            "current": next_step["num"] == 3,
+        },
+        {
+            "num": 4,
+            "name": "Entraînement",
+            "description": "Choisir un algorithme et régler ses hyperparamètres.",
+            "url": "ml_engine:index",
+            "done": 4 in completed,
+            "current": next_step["num"] == 4,
+        },
+        {
+            "num": 5,
+            "name": "Diagnostics",
+            "description": "Lire les métriques et les graphiques d'erreur.",
+            "url": "model_viz:index",
+            "done": 5 in completed,
+            "current": next_step["num"] == 5,
+        },
+        {
+            "num": 6,
+            "name": "Export",
+            "description": "Télécharger le pipeline, les prédictions ou le rapport.",
+            "url": "export_inference:index",
+            "done": 6 in completed,
+            "current": next_step["num"] == 6,
+        },
+    ]
+
+    context = {
+        "title": "Vue d'ensemble",
+        "state": state,
+        "pipeline_steps": steps,
+        "next_step": next_step,
+        "completed_count": len(completed),
+        "progress_percent": round(len(completed) / 6 * 100),
+        "samples": available_samples(),
+        "has_dataset": bool(state.get("dataset_name")),
+    }
     return render(request, "core/dashboard.html", context)
 
 
@@ -109,6 +132,6 @@ def reset_session_view(request):
     """
     request.session["project_state"] = DEFAULT_PROJECT_STATE.copy()
     request.session.modified = True
+    from django.contrib import messages
     messages.success(request, "L'espace de travail a été réinitialisé avec succès.")
     return redirect("core:dashboard")
-

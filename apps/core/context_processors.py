@@ -22,12 +22,12 @@ DEFAULT_PROJECT_STATE: Dict[str, Any] = {
 }
 
 PIPELINE_STEP_DEFS: Tuple[Tuple[int, str, str, str], ...] = (
-    (1, "datasets", "Dataset", "datasets:index"),
-    (2, "eda", "EDA", "eda:index"),
+    (1, "datasets", "Données", "datasets:index"),
+    (2, "eda", "Exploration", "eda:index"),
     (3, "preprocessing", "Prétraitement", "preprocessing:index"),
-    (4, "ml_engine", "Modélisation", "ml_engine:index"),
-    (5, "model_viz", "Évaluation", "model_viz:index"),
-    (6, "export_inference", "Inférence", "export_inference:index"),
+    (4, "ml_engine", "Entraînement", "ml_engine:index"),
+    (5, "model_viz", "Diagnostics", "model_viz:index"),
+    (6, "export_inference", "Export", "export_inference:index"),
 )
 STEP_NAMESPACE_MAP: Dict[str, int] = {ns: num for num, ns, _, _ in PIPELINE_STEP_DEFS}
 

@@ -1,0 +1,210 @@
+{% load static %}
+<!-- Apply the saved theme before first paint. Dark is the default. -->
+<script>
+    (function () {
+        try {
+            var stored = localStorage.getItem('themeMode');
+            var dark = stored ? stored === 'dark' : true;
+            document.documentElement.classList.toggle('dark', dark);
+            document.documentElement.classList.toggle('light', !dark);
+        } catch (e) {
+            document.documentElement.classList.add('dark');
+        }
+    })();
+</script>
+
+<!-- Geist: one family for the interface, one mono for code. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<!-- Basecoat 1.4.5 — vanilla shadcn/ui components. -->
+<link rel="stylesheet" href="{% static 'vendor/basecoat/basecoat.cdn.min.css' %}">
+<link rel="stylesheet" href="{% static 'vendor/basecoat/typeset.cdn.min.css' %}">
+
+<!-- ML Studio tokens. Never hardcode these values in a template. -->
+<style>
+    :root,
+    .light {
+        --background: #FAF7F0;
+        --foreground: #171412;
+        --card: #FFFFFF;
+        --card-foreground: #171412;
+        --popover: #FFFFFF;
+        --popover-foreground: #171412;
+        --primary: #B8323C;
+        --primary-foreground: #FFFFFF;
+        --secondary: #F1ECE3;
+        --secondary-foreground: #171412;
+        --muted: #F1ECE3;
+        --muted-foreground: #6B6259;
+        --accent: #EDE6DA;
+        --accent-foreground: #171412;
+        --destructive: #C92A32;
+        --border: #E4DCD0;
+        --input: #D8CFC2;
+        --ring: #B8323C;
+        --sidebar: #F5F1E9;
+        --sidebar-foreground: #4B443D;
+        --sidebar-accent: #EDE6DA;
+        --sidebar-accent-foreground: #171412;
+        --sidebar-border: #E4DCD0;
+        --sidebar-ring: #B8323C;
+        --success: #3F7F58;
+        --warning: #9A6B1F;
+        --info: #4F7395;
+        --chart-1: #B8323C;
+        --chart-2: #4F7395;
+        --chart-3: #9A6B1F;
+        --chart-4: #3F7F58;
+        --chart-5: #7A5A8F;
+        --radius: 0.625rem;
+        --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+        --font-heading: "Geist", ui-sans-serif, system-ui, sans-serif;
+        --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    .dark {
+        --background: #0B0A0A;
+        --foreground: #F3EDE2;
+        --card: #151312;
+        --card-foreground: #F3EDE2;
+        --popover: #1B1817;
+        --popover-foreground: #F3EDE2;
+        --primary: #B8323C;
+        --primary-foreground: #FFF8F2;
+        --secondary: #241F1D;
+        --secondary-foreground: #E8E0D5;
+        --muted: #201D1B;
+        --muted-foreground: #A69D92;
+        --accent: #2A2321;
+        --accent-foreground: #F3EDE2;
+        --destructive: #E5484D;
+        --border: #2A2624;
+        --input: #332E2B;
+        --ring: #D14A54;
+        --sidebar: #0F0D0C;
+        --sidebar-foreground: #C9C1B4;
+        --sidebar-accent: #1E1A18;
+        --sidebar-accent-foreground: #FFF8F2;
+        --sidebar-border: #262220;
+        --sidebar-ring: #D14A54;
+        --success: #4E9A6A;
+        --warning: #C99A4A;
+        --info: #6E93B8;
+        --chart-1: #B8323C;
+        --chart-2: #7E9BB5;
+        --chart-3: #C9A46A;
+        --chart-4: #6FA08A;
+        --chart-5: #9B8BB5;
+    }
+</style>
+
+<!-- Tailwind v4 browser, loaded after Basecoat and mapped to its tokens. -->
+<script src="{% static 'vendor/tailwindcss-browser.js' %}"></script>
+<style type="text/tailwindcss">
+    @custom-variant dark (&:where(.dark, .dark *));
+
+    @theme inline {
+        --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+        --font-heading: "Geist", ui-sans-serif, system-ui, sans-serif;
+        --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        --color-background: var(--background);
+        --color-foreground: var(--foreground);
+        --color-card: var(--card);
+        --color-card-foreground: var(--card-foreground);
+        --color-popover: var(--popover);
+        --color-popover-foreground: var(--popover-foreground);
+        --color-primary: var(--primary);
+        --color-primary-foreground: var(--primary-foreground);
+        --color-secondary: var(--secondary);
+        --color-secondary-foreground: var(--secondary-foreground);
+        --color-muted: var(--muted);
+        --color-muted-foreground: var(--muted-foreground);
+        --color-accent: var(--accent);
+        --color-accent-foreground: var(--accent-foreground);
+        --color-destructive: var(--destructive);
+        --color-border: var(--border);
+        --color-input: var(--input);
+        --color-ring: var(--ring);
+        --color-sidebar: var(--sidebar);
+        --color-sidebar-foreground: var(--sidebar-foreground);
+        --color-sidebar-accent: var(--sidebar-accent);
+        --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+        --color-sidebar-border: var(--sidebar-border);
+        --color-sidebar-ring: var(--sidebar-ring);
+        --color-success: var(--success);
+        --color-warning: var(--warning);
+        --color-info: var(--info);
+        --color-chart-1: var(--chart-1);
+        --color-chart-2: var(--chart-2);
+        --color-chart-3: var(--chart-3);
+        --color-chart-4: var(--chart-4);
+        --color-chart-5: var(--chart-5);
+    }
+
+    @layer base {
+        *, ::before, ::after, ::backdrop {
+            border-color: var(--border);
+        }
+        html {
+            color-scheme: dark;
+        }
+        html:not(.dark) {
+            color-scheme: light;
+        }
+        body {
+            background-color: var(--background);
+            color: var(--foreground);
+            font-family: var(--font-sans);
+            -webkit-font-smoothing: antialiased;
+        }
+        ::selection {
+            background: var(--primary);
+            color: var(--primary-foreground);
+        }
+    }
+</style>
+
+<link rel="stylesheet" href="{% static 'css/app.css' %}">
+
+<!-- HTMX, Alpine, KaTeX. -->
+<script src="{% static 'vendor/htmx.min.js' %}"></script>
+<script defer src="{% static 'vendor/alpine.min.js' %}"></script>
+<link rel="stylesheet" href="{% static 'vendor/katex/katex.min.css' %}">
+<script defer src="{% static 'vendor/katex/katex.min.js' %}"></script>
+<script defer src="{% static 'vendor/katex/auto-render.min.js' %}"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var attempts = 0;
+        function initKaTeX() {
+            if (window.renderMathInElement) {
+                try {
+                    renderMathInElement(document.body, {
+                        delimiters: [
+                            { left: '$$', right: '$$', display: true },
+                            { left: '$', right: '$', display: false }
+                        ],
+                        throwOnError: false
+                    });
+                } catch (e) {
+                    console.warn('KaTeX render notice:', e);
+                }
+            } else if (attempts < 20) {
+                attempts += 1;
+                setTimeout(initKaTeX, 150);
+            }
+        }
+        initKaTeX();
+    });
+
+    // Keep the browser chrome colour in step with the theme.
+    function syncThemeColor() {
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (!meta) return;
+        var dark = document.documentElement.classList.contains('dark');
+        meta.setAttribute('content', dark ? '#0B0A0A' : '#FAF7F0');
+    }
+    document.addEventListener('DOMContentLoaded', syncThemeColor);
+    document.addEventListener('basecoat:themechange', syncThemeColor);
+</script>

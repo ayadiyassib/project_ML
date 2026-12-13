@@ -1,249 +1,238 @@
 {% extends 'base.html' %}
 
-{% block title %}Dashboard | ML Studio{% endblock %}
+{% block title %}Vue d'ensemble | ML Studio{% endblock %}
 
 {% block content %}
-<div class="max-w-7xl mx-auto space-y-8">
-    
-    <!-- Hero Banner (Linear style) -->
-    <div class="relative overflow-hidden rounded-2xl bg-[#1b1918] border border-slate-800 p-8">
-        <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div class="space-y-3 max-w-2xl">
-                <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-slate-800/50 border border-slate-700/70 text-slate-300 text-xs font-medium">
-                    <span class="flex h-2 w-2 rounded-full bg-slate-400"></span>
-                    <span>Master Machine Learning &bull; Plateforme End-to-End</span>
-                </div>
-                <h1 class="font-display text-3xl lg:text-4xl font-semibold text-paper tracking-tight">
-                    ML Studio <span class="text-indigo-400">Polyvalent</span>
-                </h1>
-                <p class="text-slate-400 text-sm leading-relaxed">
-                    Studio SaaS complet pour l'ingestion, le profiling interactif, le prétraitement sans fuite de données, l'entraînement de 11 algorithmes de Machine Learning, l'analyse diagnostique et l'inférence en direct.
-                </p>
-            </div>
-            
-            <!-- Quick Action CTA -->
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
-                <a href="{% url 'datasets:index' %}" 
-                   class="inline-flex items-center justify-center space-x-2 bg-indigo-600 hover:bg-indigo-500 text-white font-medium px-5 py-3 rounded-xl transition-all">
-                    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-                    </svg>
-                    <span>Charger un Dataset</span>
-                </a>
-                <a href="{% url 'docs_tutorials:index' %}" 
-                   class="inline-flex items-center justify-center space-x-2 bg-slate-800/80 hover:bg-slate-800 text-slate-300 border border-slate-700/70 font-medium px-4 py-3 rounded-xl transition-all">
-                    <svg class="w-5 h-5 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                    </svg>
-                    <span>Guide & Wiki</span>
-                </a>
-            </div>
+<div class="mx-auto max-w-6xl space-y-6">
+
+    <!-- Page header -->
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div class="min-w-0">
+            <h1 class="text-2xl font-semibold tracking-tight text-foreground">Vue d'ensemble</h1>
+            <p class="mt-1 text-sm text-muted-foreground">
+                {% if has_dataset %}
+                    {{ project.dataset_name }} &middot; <span class="tabular-nums">{{ project.total_rows }} lignes &times; {{ project.total_cols }} colonnes</span>
+                    {% if project.task_type %}
+                        &middot;
+                        {% if project.task_type == 'classification' %}Classification
+                        {% elif project.task_type == 'regression' %}Régression
+                        {% elif project.task_type == 'clustering' %}Clustering
+                        {% else %}{{ project.task_type }}{% endif %}
+                    {% endif %}
+                {% else %}
+                    Commencez votre premier projet de machine learning.
+                {% endif %}
+            </p>
+        </div>
+        <div class="flex shrink-0 flex-wrap items-center gap-2">
+            {% if has_dataset %}
+                <a href="{% url 'datasets:index' %}" class="btn" data-variant="outline" data-size="sm">Changer de dataset</a>
+                <a href="{% url next_step.url %}" class="btn" data-size="sm">{{ next_step.cta }}</a>
+            {% else %}
+                <a href="{% url 'datasets:index' %}" class="btn" data-size="sm">Charger un dataset</a>
+            {% endif %}
         </div>
     </div>
 
-    {% if admin_stats %}
-    <!-- 🛡️ Section Métriques Globales Administrateur -->
-    <div class="bg-[#1B1918] border border-rose-500/25 rounded-2xl p-6 shadow-xl space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
-            <div class="flex items-center space-x-2.5">
-                <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse"></span>
-                <h2 class="text-base font-bold font-display text-white">Supervision Plateforme (Admin SaaS)</h2>
-            </div>
-            <a href="{% url 'accounts:admin_users' %}" 
-               class="inline-flex items-center space-x-2 text-xs font-medium text-rose-300 hover:text-white bg-rose-950/60 hover:bg-rose-900 border border-rose-500/30 px-3 py-1.5 rounded-lg transition-colors w-fit">
-                <span>Console Gestion Utilisateurs</span>
-                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                </svg>
-            </a>
+    {% if not has_dataset %}
+    <!-- First run: one clear path, no empty KPI cards. -->
+    <div class="grid gap-5 lg:grid-cols-3">
+        <div class="card lg:col-span-2">
+            <header>
+                <h2>Démarrer un projet</h2>
+                <p>Un dataset, quatre étapes, un modèle prêt à exporter.</p>
+            </header>
+            <section class="space-y-1">
+                <a href="{% url 'datasets:index' %}" class="flex items-center gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-accent">
+                    <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">1</span>
+                    <span class="min-w-0 flex-1">
+                        <span class="block text-sm font-medium text-foreground">Chargez un dataset</span>
+                        <span class="block text-xs text-muted-foreground">CSV, Excel, JSON ou un jeu de démonstration.</span>
+                    </span>
+                    <svg aria-hidden="true" class="size-4 shrink-0 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+                </a>
+                <a href="{% url 'preprocessing:index' %}" class="flex items-center gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-accent">
+                    <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground">2</span>
+                    <span class="min-w-0 flex-1">
+                        <span class="block text-sm font-medium text-foreground">Explorez et prétraitez</span>
+                        <span class="block text-xs text-muted-foreground">Repérez les valeurs manquantes, choisissez la cible et les variables.</span>
+                    </span>
+                    <svg aria-hidden="true" class="size-4 shrink-0 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+                </a>
+                <a href="{% url 'ml_engine:index' %}" class="flex items-center gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-accent">
+                    <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground">3</span>
+                    <span class="min-w-0 flex-1">
+                        <span class="block text-sm font-medium text-foreground">Entraînez un modèle</span>
+                        <span class="block text-xs text-muted-foreground">Onze algorithmes, validation croisée et leaderboard.</span>
+                    </span>
+                    <svg aria-hidden="true" class="size-4 shrink-0 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+                </a>
+                <a href="{% url 'export_inference:index' %}" class="flex items-center gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-accent">
+                    <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground">4</span>
+                    <span class="min-w-0 flex-1">
+                        <span class="block text-sm font-medium text-foreground">Évaluez et exportez</span>
+                        <span class="block text-xs text-muted-foreground">Diagnostics, prédiction en direct, .joblib, CSV et PDF.</span>
+                    </span>
+                    <svg aria-hidden="true" class="size-4 shrink-0 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+                </a>
+            </section>
+            <footer class="flex flex-wrap gap-2">
+                <a href="{% url 'datasets:index' %}" class="btn">Charger un dataset</a>
+                <a href="{% url 'docs_tutorials:index' %}" class="btn" data-variant="outline">Voir le guide</a>
+            </footer>
         </div>
-        <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
-            <div class="p-3 rounded-xl bg-[#141312] border border-[#2f2c2a]">
-                <p class="text-[10px] uppercase font-mono text-slate-400">Utilisateurs</p>
-                <p class="text-xl font-bold font-mono text-white mt-0.5">{{ admin_stats.total_users }}</p>
+
+        <div class="card">
+            <header>
+                <h2>Jeux de démonstration</h2>
+                <p>Un clic pour ouvrir un projet complet.</p>
+            </header>
+            <section class="grid gap-2">
+                {% for sample in samples|slice:":4" %}
+                <form method="post" action="{% url 'datasets:sample' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="slug" value="{{ sample.slug }}">
+                    <button type="submit" class="flex w-full items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2.5 text-left transition-colors hover:bg-accent">
+                        <span class="min-w-0">
+                            <span class="block truncate text-sm font-medium text-foreground">{{ sample.title }}</span>
+                            <span class="block text-xs tabular-nums text-muted-foreground">{{ sample.rows }} &times; {{ sample.cols }} &middot; {{ sample.task }}</span>
+                        </span>
+                        <svg aria-hidden="true" class="size-4 shrink-0 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+                    </button>
+                </form>
+                {% endfor %}
+            </section>
+            <footer>
+                <a href="{% url 'datasets:index' %}" class="btn w-full" data-variant="outline" data-size="sm">Voir tous les exemples</a>
+            </footer>
+        </div>
+    </div>
+
+    <div class="card">
+        <header>
+            <h2>Ce que vous pourrez faire</h2>
+            <p>Un parcours complet, sans écrire de code.</p>
+        </header>
+        <section class="grid gap-4 sm:grid-cols-3">
+            <div>
+                <p class="text-sm font-medium text-foreground">Profiler et visualiser</p>
+                <p class="mt-1 text-xs leading-relaxed text-muted-foreground">Statistiques, distributions, corrélations et valeurs manquantes dans un seul espace.</p>
             </div>
-            <div class="p-3 rounded-xl bg-[#141312] border border-[#2f2c2a]">
-                <p class="text-[10px] uppercase font-mono text-emerald-400">Actifs</p>
-                <p class="text-xl font-bold font-mono text-emerald-300 mt-0.5">{{ admin_stats.active_users }}</p>
+            <div>
+                <p class="text-sm font-medium text-foreground">Entraîner sans fuite</p>
+                <p class="mt-1 text-xs leading-relaxed text-muted-foreground">Imputation, encodage et normalisation ajustés sur le train uniquement.</p>
             </div>
-            <div class="p-3 rounded-xl bg-[#141312] border border-[#2f2c2a]">
-                <p class="text-[10px] uppercase font-mono text-indigo-400">Datasets</p>
-                <p class="text-xl font-bold font-mono text-indigo-300 mt-0.5">{{ admin_stats.total_datasets }}</p>
+            <div>
+                <p class="text-sm font-medium text-foreground">Exporter et prédire</p>
+                <p class="mt-1 text-xs leading-relaxed text-muted-foreground">Pipeline .joblib, prédictions CSV, rapport PDF et bac à sable d'inférence.</p>
             </div>
-            <div class="p-3 rounded-xl bg-[#141312] border border-[#2f2c2a]">
-                <p class="text-[10px] uppercase font-mono text-purple-400">Modèles</p>
-                <p class="text-xl font-bold font-mono text-purple-300 mt-0.5">{{ admin_stats.total_models }}</p>
+        </section>
+    </div>
+
+    {% else %}
+    <!-- Loaded project: four facts, one pipeline, one next action. -->
+    <div class="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-4">
+        <div class="bg-card p-4">
+            <p class="text-xs font-medium text-muted-foreground">Jeu de données</p>
+            <p class="mt-1 truncate text-sm font-semibold text-foreground" title="{{ project.dataset_name }}">{{ project.dataset_name }}</p>
+            <p class="mt-0.5 text-xs tabular-nums text-muted-foreground">{{ project.total_rows }} &times; {{ project.total_cols }}</p>
+        </div>
+        <div class="bg-card p-4">
+            <p class="text-xs font-medium text-muted-foreground">Tâche</p>
+            <p class="mt-1 text-sm font-semibold text-foreground">
+                {% if project.task_type == 'classification' %}Classification
+                {% elif project.task_type == 'regression' %}Régression
+                {% elif project.task_type == 'clustering' %}Clustering
+                {% else %}À définir{% endif %}
+            </p>
+            <p class="mt-0.5 truncate text-xs text-muted-foreground">Cible : {{ project.target_column|default:"—" }}</p>
+        </div>
+        <div class="bg-card p-4">
+            <p class="text-xs font-medium text-muted-foreground">Prétraitement</p>
+            <p class="mt-1 text-sm font-semibold {% if project.preprocessing_done %}text-success{% else %}text-foreground{% endif %}">
+                {% if project.preprocessing_done %}Terminé{% else %}À faire{% endif %}
+            </p>
+            <p class="mt-0.5 text-xs text-muted-foreground">{% if project.preprocessing_done %}Données prêtes pour l'entraînement{% else %}Configurez les transformations{% endif %}</p>
+        </div>
+        <div class="bg-card p-4">
+            <p class="text-xs font-medium text-muted-foreground">Modèle</p>
+            <p class="mt-1 truncate text-sm font-semibold text-foreground" title="{{ project.selected_model_name|default:'' }}">{{ project.selected_model_name|default:"Aucun" }}</p>
+            <p class="mt-0.5 text-xs tabular-nums text-muted-foreground">{% if project.best_score %}Score : {{ project.best_score }}{% else %}Pas encore entraîné{% endif %}</p>
+        </div>
+    </div>
+
+    <div class="grid gap-5 lg:grid-cols-3">
+        <div class="card lg:col-span-2">
+            <header>
+                <div>
+                    <h2>Progression du pipeline</h2>
+                    <p>{{ completed_count }}/6 étapes terminées</p>
+                </div>
+                <div class="card-action">
+                    <span class="badge" data-variant="outline">{{ progress_percent }}%</span>
+                </div>
+            </header>
+            <section class="p-0">
+                <ol class="divide-y divide-border">
+                    {% for step in pipeline_steps %}
+                    <li>
+                        <a href="{% url step.url %}" class="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-accent">
+                            <span class="flex size-7 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold
+                                {% if step.done %}bg-success/10 text-success
+                                {% elif step.current %}bg-primary/10 text-primary
+                                {% else %}bg-muted text-muted-foreground{% endif %}">
+                                {% if step.done %}
+                                <svg aria-hidden="true" class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"></path></svg>
+                                {% else %}
+                                {{ step.num }}
+                                {% endif %}
+                            </span>
+                            <span class="min-w-0 flex-1">
+                                <span class="block truncate text-sm font-medium {% if step.done or step.current %}text-foreground{% else %}text-muted-foreground{% endif %}">{{ step.name }}</span>
+                                <span class="block truncate text-xs text-muted-foreground">{{ step.description }}</span>
+                            </span>
+                            {% if step.current %}
+                            <span class="badge" data-variant="outline">À faire</span>
+                            {% elif step.done %}
+                            <span class="hidden text-xs text-muted-foreground sm:inline">Terminé</span>
+                            {% endif %}
+                            <svg aria-hidden="true" class="size-4 shrink-0 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
+                        </a>
+                    </li>
+                    {% endfor %}
+                </ol>
+            </section>
+            <footer>
+                <div class="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                    <div class="h-full rounded-full bg-primary transition-[width]" style="width: {{ progress_percent }}%"></div>
+                </div>
+            </footer>
+        </div>
+
+        <div class="space-y-5">
+            <div class="card border-primary/30">
+                <header>
+                    <p class="text-xs font-medium text-primary">Prochaine étape</p>
+                    <h2>{{ next_step.label }}</h2>
+                    <p>{{ next_step.description }}</p>
+                </header>
+                <section>
+                    <a href="{% url next_step.url %}" class="btn w-full">{{ next_step.cta }}</a>
+                </section>
             </div>
-            <div class="p-3 rounded-xl bg-[#141312] border border-[#2f2c2a] col-span-2 md:col-span-1">
-                <p class="text-[10px] uppercase font-mono text-slate-400">Stockage Disque</p>
-                <p class="text-xl font-bold font-mono text-white mt-0.5">{{ admin_stats.storage_used_human }}</p>
+
+            <div class="card">
+                <header>
+                    <h2>Besoin d'aide ?</h2>
+                    <p>Les fiches théoriques et les tutoriels guidés sont dans la documentation.</p>
+                </header>
+                <section>
+                    <a href="{% url 'docs_tutorials:index' %}" class="btn w-full" data-variant="outline">Ouvrir la documentation</a>
+                </section>
             </div>
         </div>
     </div>
     {% endif %}
 
-    <!-- Active Session Overview Card -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <!-- Status Card 1: Dataset -->
-        <div class="bg-[#1b1918] border border-slate-800 rounded-xl p-5 flex items-center space-x-4">
-            <div class="w-12 h-12 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center shrink-0">
-                <svg class="w-6 h-6 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2 1.5 3 3.5 3h9c2 0 3.5-1 3.5-3V7M4 7c0-2 1.5-3 3.5-3h9c2 0 3.5 1 3.5 3M4 7h16" />
-                </svg>
-            </div>
-            <div class="overflow-hidden">
-                <p class="text-xs font-medium text-slate-400">Dataset Actuel</p>
-                <p class="text-sm font-semibold text-white truncate">{{ project.dataset_name|default:"Non sélectionné" }}</p>
-                <p class="text-[11px] text-slate-500 font-mono">{{ project.total_rows }} lignes &bull; {{ project.total_cols }} cols</p>
-            </div>
-        </div>
-
-        <!-- Status Card 2: Tâche ML -->
-        <div class="bg-[#1b1918] border border-slate-800 rounded-xl p-5 flex items-center space-x-4">
-            <div class="w-12 h-12 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center shrink-0">
-                <svg class="w-6 h-6 text-purple-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-                </svg>
-            </div>
-            <div>
-                <p class="text-xs font-medium text-slate-400">Type de Tâche</p>
-                <p class="text-sm font-semibold text-white uppercase">{{ project.task_type|default:"En attente" }}</p>
-                <p class="text-[11px] text-slate-500 truncate">Cible: {{ project.target_column|default:"Aucune" }}</p>
-            </div>
-        </div>
-
-        <!-- Status Card 3: Modèle Entraîné -->
-        <div class="bg-[#1b1918] border border-slate-800 rounded-xl p-5 flex items-center space-x-4">
-            <div class="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0">
-                <svg class="w-6 h-6 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                </svg>
-            </div>
-            <div class="overflow-hidden">
-                <p class="text-xs font-medium text-slate-400">Modèle Actif</p>
-                <p class="text-sm font-semibold text-white truncate">{{ project.selected_model_name|default:"Non entraîné" }}</p>
-                <p class="text-[11px] text-emerald-400 font-mono">{% if project.best_score %}Score: {{ project.best_score }}{% else %}En attente{% endif %}</p>
-            </div>
-        </div>
-
-        <!-- Status Card 4: Architecture Pure Python -->
-        <div class="bg-[#1b1918] border border-slate-800 rounded-xl p-5 flex items-center space-x-4">
-            <div class="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shrink-0">
-                <svg class="w-6 h-6 text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-                </svg>
-            </div>
-            <div>
-                <p class="text-xs font-medium text-slate-400">Écosystème</p>
-                <p class="text-sm font-semibold text-white">100% Python</p>
-                <p class="text-[11px] text-amber-400/90 font-mono">Django + Scikit-Learn</p>
-            </div>
-        </div>
-    </div>
-
-    <!-- The 6 Pipeline Stages -->
-    <div class="space-y-4">
-        <div class="flex items-center justify-between">
-            <div>
-                <h2 class="text-xl font-bold text-white tracking-tight">Le Pipeline de Travail</h2>
-                <p class="text-xs text-slate-400">Suivez les 6 étapes de l'atelier pour construire et déployer votre modèle.</p>
-            </div>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {% for step in pipeline_steps %}
-            <div class="group relative bg-white border border-slate-200 hover:border-[#B8323C]/50 dark:bg-[#1b1918] dark:border-slate-800 dark:hover:border-indigo-500/50 rounded-2xl p-6 transition-all duration-300 flex flex-col justify-between">
-                <div class="space-y-4">
-                    <div class="flex items-center justify-between">
-                        <div class="w-9 h-9 rounded-xl bg-slate-100 border border-slate-200 text-[#B8323C] dark:bg-slate-800/90 dark:border-slate-700/60 dark:text-indigo-400 flex items-center justify-center text-sm font-bold group-hover:bg-[#B8323C] group-hover:border-[#B8323C] group-hover:text-white transition-colors">
-                            {{ step.num }}
-                        </div>
-                        {% if step.done %}
-                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20">
-                            Prêt
-                        </span>
-                        {% else %}
-                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700">
-                            Étape {{ step.num }}
-                        </span>
-                        {% endif %}
-                    </div>
-                    <div>
-                        <h3 class="text-base font-semibold text-slate-900 dark:text-white group-hover:text-[#B8323C] dark:group-hover:text-indigo-400 transition-colors">
-                            {{ step.name }}
-                        </h3>
-                        <p class="text-xs text-slate-600 dark:text-slate-400 mt-1 leading-relaxed">
-                            {{ step.desc }}
-                        </p>
-                    </div>
-                </div>
-
-                <div class="pt-5 mt-4 border-t border-slate-200 dark:border-slate-800/80">
-                    <a href="{% url step.url %}" 
-                       class="inline-flex items-center space-x-1.5 text-xs font-medium text-[#B8323C] hover:text-[#98262f] dark:text-indigo-400 dark:hover:text-indigo-300 transition-colors">
-                        <span>Accéder à l'étape</span>
-                        <svg class="w-4 h-4 transform group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-                        </svg>
-                    </a>
-                </div>
-            </div>
-            {% endfor %}
-        </div>
-    </div>
-
-    <!-- 11 Algorithms Quick Catalog Card -->
-    <div class="bg-[#1b1918] border border-slate-800 rounded-2xl p-6 lg:p-8 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-                <h3 class="text-lg font-bold text-white tracking-tight">Catalogue des 11 Algorithmes Requis</h3>
-                <p class="text-xs text-slate-400">Implémentation rigoureuse avec Scikit-Learn sans boîte noire.</p>
-            </div>
-            <a href="{% url 'docs_tutorials:index' %}" class="text-xs font-medium text-indigo-400 hover:underline">
-                Consulter les fiches théoriques &rarr;
-            </a>
-        </div>
-
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 pt-2">
-            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800/80 text-xs">
-                <span class="text-slate-500 block text-[10px] font-mono">01 &bull; RÉGRESSION</span>
-                <span class="font-semibold text-slate-200">Linéaire (Simple, Multi, Poly)</span>
-            </div>
-            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800/80 text-xs">
-                <span class="text-slate-500 block text-[10px] font-mono">02 &bull; CLASSIFICATION</span>
-                <span class="font-semibold text-slate-200">Régression Logistique</span>
-            </div>
-            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800/80 text-xs">
-                <span class="text-slate-500 block text-[10px] font-mono">03 &bull; ARBRES</span>
-                <span class="font-semibold text-slate-200">Arbre de Décision</span>
-            </div>
-            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800/80 text-xs">
-                <span class="text-slate-500 block text-[10px] font-mono">04 &bull; BAYÉSIEN</span>
-                <span class="font-semibold text-slate-200">Naïf Bayésien (Gauss / Multi)</span>
-            </div>
-            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800/80 text-xs">
-                <span class="text-slate-500 block text-[10px] font-mono">05 &bull; MARGES</span>
-                <span class="font-semibold text-slate-200">Support Vector Machine (SVM)</span>
-            </div>
-            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800/80 text-xs">
-                <span class="text-slate-500 block text-[10px] font-mono">06 &bull; ENSEMBLE</span>
-                <span class="font-semibold text-slate-200">Random Forest</span>
-            </div>
-            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800/80 text-xs">
-                <span class="text-slate-500 block text-[10px] font-mono">07 &bull; VOISINAGE</span>
-                <span class="font-semibold text-slate-200">K-Plus Proches Voisins (KNN)</span>
-            </div>
-            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800/80 text-xs">
-                <span class="text-slate-500 block text-[10px] font-mono">08 &bull; CLUSTERING</span>
-                <span class="font-semibold text-slate-200">K-Means (Elbow + Silhouette)</span>
-            </div>
-            <div class="p-3 rounded-xl bg-slate-900/80 border border-slate-800/80 text-xs col-span-2 sm:col-span-1">
-                <span class="text-slate-500 block text-[10px] font-mono">09 &bull; DEEP LEARNING</span>
-                <span class="font-semibold text-slate-200">MLP Neural Network</span>
-            </div>
-        </div>
-    </div>
-
 </div>
 {% endblock %}
-
