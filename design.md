@@ -402,7 +402,7 @@ No fake data, no lorem ipsum, no invented percentages.
 - Keep the `data-plotly` + JSON script contract.
 - Keep HTMX fragment IDs and form field names listed in the frontend inventory.
 - Update `apps/core/tests.py` UI assertions to `data-testid`/ARIA semantics; do not delete behaviour tests.
-- The uncommitted `% manq.` label in `templates/datasets/index.html` is intentional; preserve it.
+- The `% manq.` label in `templates/datasets/index.html` is intentional; preserve it.
 
 ---
 

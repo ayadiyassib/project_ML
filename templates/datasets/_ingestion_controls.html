@@ -23,7 +23,7 @@
                      @dragover.prevent="dragging = true"
                      @dragleave.prevent="dragging = false"
                      @drop.prevent="dragging = false; if ($event.dataTransfer.files.length) { $refs.fileInput.files = $event.dataTransfer.files; $refs.uploadForm.submit(); }"
-                     :class="dragging ? 'border-primary bg-primary/[0.06]' 'border-border hover:border-border hover:bg-muted/20'"
+                     :class="dragging ? 'border-primary bg-primary/[0.06]' : 'border-border hover:border-border hover:bg-muted/20'"
                      class="border-2 border-dashed rounded-xl px-6 py-10 text-center transition-all cursor-pointer group">
                     <div class="w-11 h-11 rounded-xl bg-primary/10 border border-primary/20 text-primary flex items-center justify-center mx-auto mb-3 group-hover:scale-105 transition-transform">
                         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
