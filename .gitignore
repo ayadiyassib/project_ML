@@ -46,3 +46,7 @@ AGENTS.md
 CLAUDE.md
 .gemini/
 
+#rapport
+report/*
+!report/rapport_project.docx
+!report/rapport_project.pdf

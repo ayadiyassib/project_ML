@@ -1,6 +1,6 @@
 <div align="center">
 
-# ML Studio
+# 🎓 ML Studio
 
 **De la donnée brute au modèle déployé.**
 
@@ -15,6 +15,8 @@ entraînement, diagnostics et export dans une interface guidée — sans écrire
 [![Node.js](https://img.shields.io/badge/Node.js-not_required-success?logo=nodedotjs&logoColor=white)](#stack-technique)
 
 [Présentation](#présentation) · [Aperçu](#aperçu) · [Fonctionnalités](#fonctionnalités) · [Démarrage rapide](#démarrage-rapide) · [Architecture](#architecture) · [Tests](#tests)
+
+> 📄 **Livrables académiques :** Le rapport scientifique complet (Word / PDF) et la présentation PowerPoint sont disponibles dans le dossier [`report/`](report/).
 
 </div>
 
