@@ -1,6 +1,12 @@
 # 🚀 ML Studio — Plateforme Machine Learning Polyvalente
 
-> **Projet de Master** &bull; Écosystème **100% Python** (Django 5.x, Scikit-Learn, Plotly, Tailwind, HTMX, Alpine.js & KaTeX sans Node.js).
+> **Projet de Master** &bull; Écosystème **100% Python** (Django 5.x, Scikit-Learn, Plotly, Tailwind CSS v4, Basecoat/shadcn, HTMX, Alpine.js & KaTeX sans Node.js).
+
+---
+
+## 🎨 Design System
+
+L'interface suit le contrat [`design.md`](design.md) : palette lacquer/ume, composants **Basecoat 1.4.5** (port vanilla de shadcn/ui), Tailwind CSS v4 et thème clair/sombre. Les composants et le thème sont vendorisés dans `static/vendor/` : aucun build Node.js n'est nécessaire pour lancer l'application.
 
 ---
 

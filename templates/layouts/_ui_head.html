@@ -168,8 +168,9 @@
 
 <link rel="stylesheet" href="{% static 'css/app.css' %}">
 
-<!-- HTMX, Alpine, KaTeX. -->
+<!-- HTMX, Alpine, KaTeX, Basecoat behaviour. -->
 <script src="{% static 'vendor/htmx.min.js' %}"></script>
+<script defer src="{% static 'vendor/basecoat/all.min.js' %}"></script>
 <script defer src="{% static 'vendor/alpine.min.js' %}"></script>
 <link rel="stylesheet" href="{% static 'vendor/katex/katex.min.css' %}">
 <script defer src="{% static 'vendor/katex/katex.min.js' %}"></script>
@@ -196,6 +197,21 @@
             }
         }
         initKaTeX();
+
+        // Render formulas inside HTMX fragments as they arrive.
+        document.addEventListener('htmx:afterSettle', function (event) {
+            if (!window.renderMathInElement) return;
+            var root = event.detail && event.detail.target ? event.detail.target : document.body;
+            try {
+                renderMathInElement(root, {
+                    delimiters: [
+                        { left: '$$', right: '$$', display: true },
+                        { left: '$', right: '$', display: false }
+                    ],
+                    throwOnError: false
+                });
+            } catch (e) {}
+        });
     });
 
     // Keep the browser chrome colour in step with the theme.
@@ -206,5 +222,8 @@
         meta.setAttribute('content', dark ? '#0B0A0A' : '#FAF7F0');
     }
     document.addEventListener('DOMContentLoaded', syncThemeColor);
-    document.addEventListener('basecoat:themechange', syncThemeColor);
+    document.addEventListener('basecoat:themechange', function () {
+        syncThemeColor();
+        window.dispatchEvent(new Event('theme-changed'));
+    });
 </script>

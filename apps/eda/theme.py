@@ -32,26 +32,26 @@ from django.utils.safestring import SafeString, mark_safe
 # Tokens
 # ---------------------------------------------------------------------------
 
-SURFACE = "#1b1918"
+SURFACE = "#151312"
 INK = "#F3EDE2"
-INK_SECONDARY = "#c9c1b4"
-INK_MUTED = "#9B9388"
-GRID = "#2c2a28"
-BASELINE = "#3a3633"
-HOVER_BG = "#141312"
-HOVER_BORDER = "#4f4a46"
-FONT_FAMILY = '"Noto Sans JP", Inter, system-ui, sans-serif'
-MONO_FAMILY = '"JetBrains Mono", ui-monospace, monospace'
+INK_SECONDARY = "#C9C1B4"
+INK_MUTED = "#A69D92"
+GRID = "#2A2624"
+BASELINE = "#3A3432"
+HOVER_BG = "#1B1817"
+HOVER_BORDER = "#4A423E"
+FONT_FAMILY = '"Geist", Inter, system-ui, sans-serif'
+MONO_FAMILY = '"Geist Mono", ui-monospace, monospace'
 
 CATEGORICAL = (
-    "#3987e5",  # 1 blue
-    "#d95926",  # 2 orange
-    "#199e70",  # 3 aqua
-    "#c98500",  # 4 yellow
-    "#d55181",  # 5 magenta
-    "#0ca30c",  # 6 green
-    "#9085e9",  # 7 violet
-    "#e66767",  # 8 red
+    "#B8323C",  # 1 ume
+    "#7E9BB5",  # 2 muted blue
+    "#C9A46A",  # 3 gold
+    "#6FA08A",  # 4 sage
+    "#9B8BB5",  # 5 muted violet
+    "#C97B5A",  # 6 terracotta
+    "#8A9B6E",  # 7 olive
+    "#B07A8A",  # 8 mauve
 )
 OVERFLOW_COLOR = "#756e66"  # slots 9+ fold into one neutral, told apart by symbol
 SYMBOLS = (
@@ -72,20 +72,20 @@ ACCENT = CATEGORICAL[1]
 REFERENCE_LINE = "#9B9388"
 
 SEQUENTIAL_BLUE = [
-    [0.0, "#16202c"],
-    [0.15, "#0d366b"],
-    [0.35, "#184f95"],
-    [0.55, "#256abf"],
-    [0.75, "#3987e5"],
-    [1.0, "#6da7ec"],
+    [0.0, "#2B0D10"],
+    [0.15, "#4A1418"],
+    [0.35, "#6F1C22"],
+    [0.55, "#98262F"],
+    [0.75, "#B8323C"],
+    [1.0, "#D46A70"],
 ]
 
 DIVERGING = [
-    [0.0, "#1c5cab"],
-    [0.25, "#4f7fbf"],
-    [0.5, "#383835"],
-    [0.75, "#c95b5b"],
-    [1.0, "#e66767"],
+    [0.0, "#4F7395"],
+    [0.25, "#7E9BB5"],
+    [0.5, "#383432"],
+    [0.75, "#C97B7F"],
+    [1.0, "#B8323C"],
 ]
 
 

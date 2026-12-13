@@ -1,7 +1,7 @@
 <!-- App sidebar. Basecoat owns the fixed positioning, mobile overlay and active states. -->
 <aside id="sidebar" class="sidebar" data-side="left">
     <nav aria-label="Navigation principale" class="border-sidebar-border bg-sidebar text-sidebar-foreground">
-        <header class="border-b border-sidebar-border px-4 py-4">
+        <header class="border-b border-sidebar-border px-4 py-2.5">
             <a href="{% url 'core:dashboard' %}" class="flex min-w-0 items-center gap-3">
                 <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
                     <svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -20,7 +20,7 @@
         <section class="scrollbar scrollbar-thin px-3 py-3">
             <!-- Active dataset -->
             <a href="{% url 'datasets:index' %}"
-               class="mb-4 block rounded-lg border border-sidebar-border bg-sidebar-accent/50 px-3 py-2.5 transition-colors hover:bg-sidebar-accent">
+               class="mb-2 block rounded-lg border border-sidebar-border bg-sidebar-accent/50 px-3 py-2 transition-colors hover:bg-sidebar-accent">
                 <span class="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
                     <span>Jeu de données</span>
                     {% if project.dataset_name %}
@@ -48,7 +48,7 @@
                     <li>
                         <a href="{% url 'core:dashboard' %}"
                            {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page"{% endif %}
-                           class="relative gap-2.5 text-sm">
+                           class="relative gap-2.5 py-1 text-sm">
                             {% if request.resolver_match.url_name == 'dashboard' %}<span class="absolute inset-y-2 left-0 w-0.5 rounded-full bg-primary" aria-hidden="true"></span>{% endif %}
                             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                                 <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
@@ -63,14 +63,16 @@
             </div>
 
             <!-- Pipeline -->
-            <div role="group" aria-labelledby="nav-pipeline" class="mt-4">
+            <div role="group" aria-labelledby="nav-pipeline" class="mt-2">
                 <h3 id="nav-pipeline" class="px-2 pb-1 text-[11px] font-medium text-muted-foreground">Pipeline</h3>
                 <ul>
                     {% for step in stepper_steps %}
                     <li>
                         <a href="{% url step.url_name %}"
+                           data-testid="pipeline-step-{{ step.num }}"
+                           data-step-state="{% if step.is_completed %}done{% elif step.is_active %}active{% else %}pending{% endif %}"
                            {% if step.is_active %}aria-current="page"{% endif %}
-                           class="relative gap-2.5 text-sm">
+                           class="relative gap-2.5 py-1 text-sm">
                             {% if step.is_active %}<span class="absolute inset-y-2 left-0 w-0.5 rounded-full bg-primary" aria-hidden="true"></span>{% endif %}
                             {% if step.num == 1 %}
                             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -123,46 +125,6 @@
                 </ul>
             </div>
 
-            <!-- Resources -->
-            <div role="group" aria-labelledby="nav-resources" class="mt-4">
-                <h3 id="nav-resources" class="px-2 pb-1 text-[11px] font-medium text-muted-foreground">Ressources</h3>
-                <ul>
-                    <li>
-                        <a href="{% url 'docs_tutorials:index' %}"
-                           {% if 'docs_tutorials' in request.resolver_match.namespaces %}aria-current="page"{% endif %}
-                           class="relative gap-2.5 text-sm">
-                            {% if 'docs_tutorials' in request.resolver_match.namespaces %}<span class="absolute inset-y-2 left-0 w-0.5 rounded-full bg-primary" aria-hidden="true"></span>{% endif %}
-                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-                                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-                            </svg>
-                            <span class="truncate">Documentation</span>
-                        </a>
-                    </li>
-                </ul>
-            </div>
-
-            {% if request.user.is_staff or request.user.is_superuser %}
-            <div role="group" aria-labelledby="nav-admin" class="mt-4">
-                <h3 id="nav-admin" class="px-2 pb-1 text-[11px] font-medium text-muted-foreground">Administration</h3>
-                <ul>
-                    <li>
-                        <a href="{% url 'accounts:admin_users' %}"
-                           {% if 'admin_users' in request.resolver_match.url_name %}aria-current="page"{% endif %}
-                           class="relative gap-2.5 text-sm">
-                            {% if 'admin_users' in request.resolver_match.url_name %}<span class="absolute inset-y-2 left-0 w-0.5 rounded-full bg-primary" aria-hidden="true"></span>{% endif %}
-                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
-                                <circle cx="9" cy="7" r="4"></circle>
-                                <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
-                                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-                            </svg>
-                            <span class="truncate">Utilisateurs</span>
-                        </a>
-                    </li>
-                </ul>
-            </div>
-            {% endif %}
         </section>
 
         <footer class="border-t border-sidebar-border p-3">
@@ -172,7 +134,7 @@
                         aria-haspopup="menu"
                         aria-expanded="false"
                         class="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left transition-colors hover:bg-sidebar-accent">
-                    <span class="flex size-8 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-white"
+                    <span class="flex size-8 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold text-foreground"
                           style="background-color: {{ avatar_color|default:'#B8323C' }};">
                         {{ user_initials }}
                     </span>
@@ -198,6 +160,12 @@
                                 <svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
                                 <span>Changer de thème</span>
                             </button>
+                            {% if request.user.is_staff or request.user.is_superuser %}
+                            <a role="menuitem" href="{% url 'accounts:admin_users' %}">
+                                <svg aria-hidden="true" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                                <span>Administration</span>
+                            </a>
+                            {% endif %}
                         </div>
                         <hr role="separator">
                         <div role="group">

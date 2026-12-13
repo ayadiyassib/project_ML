@@ -63,8 +63,9 @@ class TopbarStepperAndShellTests(TestCase):
         self.assertTrue(stepper[1]["is_completed"])
         self.assertTrue(stepper[2]["is_completed"])
         self.assertFalse(stepper[3]["is_completed"])
-        self.assertContains(resp, "bg-emerald-500/20 text-emerald-400")
-        self.assertNotContains(resp, 'title="Étape complétée"')
+        self.assertContains(resp, 'data-testid="pipeline-step-3"')
+        self.assertContains(resp, 'aria-current="page"')
+        self.assertContains(resp, 'data-step-state="done"')
 
     def test_stepper_step_6_active_when_visiting_export_inference(self) -> None:
         session = self.client.session
@@ -102,9 +103,10 @@ class TopbarStepperAndShellTests(TestCase):
                 self.assertEqual(resp.status_code, 200)
                 self.assertEqual(resp.context["current_step"], expected_step)
 
-    def test_sidebar_layout_classes_present(self) -> None:
+    def test_sidebar_and_main_landmarks_present(self) -> None:
         resp = self.client.get(reverse("core:dashboard"))
         self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "h-screen sticky top-0 overflow-hidden")
-        self.assertContains(resp, "flex-1 min-h-0 overflow-y-auto")
-        self.assertContains(resp, "shrink-0")
+        self.assertContains(resp, 'id="sidebar"')
+        self.assertContains(resp, 'class="sidebar"')
+        self.assertContains(resp, 'aria-label="Navigation principale"')
+        self.assertContains(resp, 'id="main-content"')

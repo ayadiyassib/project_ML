@@ -27,7 +27,7 @@
         <div class="flex shrink-0 flex-wrap items-center gap-2">
             {% if has_dataset %}
                 <a href="{% url 'datasets:index' %}" class="btn" data-variant="outline" data-size="sm">Changer de dataset</a>
-                <a href="{% url next_step.url %}" class="btn" data-size="sm">{{ next_step.cta }}</a>
+                <a href="{% url next_step.url %}" class="btn" data-variant="outline" data-size="sm">{{ next_step.cta }}</a>
             {% else %}
                 <a href="{% url 'datasets:index' %}" class="btn" data-size="sm">Charger un dataset</a>
             {% endif %}
@@ -77,8 +77,8 @@
                 </a>
             </section>
             <footer class="flex flex-wrap gap-2">
-                <a href="{% url 'datasets:index' %}" class="btn">Charger un dataset</a>
-                <a href="{% url 'docs_tutorials:index' %}" class="btn" data-variant="outline">Voir le guide</a>
+                <a href="{% url 'datasets:index' %}" class="btn" data-variant="outline">Charger un dataset</a>
+                <a href="{% url 'docs_tutorials:index' %}" class="btn" data-variant="ghost">Voir le guide</a>
             </footer>
         </div>
 
@@ -177,10 +177,7 @@
                     {% for step in pipeline_steps %}
                     <li>
                         <a href="{% url step.url %}" class="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-accent">
-                            <span class="flex size-7 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold
-                                {% if step.done %}bg-success/10 text-success
-                                {% elif step.current %}bg-primary/10 text-primary
-                                {% else %}bg-muted text-muted-foreground{% endif %}">
+                            <span class="flex size-7 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold {% if step.done %}bg-success/10 text-success {% elif step.current %}bg-primary/10 text-primary {% else %}bg-muted text-muted-foreground{% endif %}">
                                 {% if step.done %}
                                 <svg aria-hidden="true" class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"></path></svg>
                                 {% else %}
@@ -191,10 +188,10 @@
                                 <span class="block truncate text-sm font-medium {% if step.done or step.current %}text-foreground{% else %}text-muted-foreground{% endif %}">{{ step.name }}</span>
                                 <span class="block truncate text-xs text-muted-foreground">{{ step.description }}</span>
                             </span>
-                            {% if step.current %}
-                            <span class="badge" data-variant="outline">À faire</span>
-                            {% elif step.done %}
+                            {% if step.done %}
                             <span class="hidden text-xs text-muted-foreground sm:inline">Terminé</span>
+                            {% elif step.current %}
+                            <span class="badge" data-variant="outline">À faire</span>
                             {% endif %}
                             <svg aria-hidden="true" class="size-4 shrink-0 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"></path></svg>
                         </a>

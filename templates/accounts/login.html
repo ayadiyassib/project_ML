@@ -3,88 +3,97 @@
 {% block title %}Connexion | ML Studio{% endblock %}
 
 {% block header_action %}
-    Pas encore de compte ? 
-    <a href="{% url 'accounts:register' %}" class="text-[#B8323C] hover:underline font-medium ml-1">S'inscrire</a>
+    Pas encore de compte ?
+    <a href="{% url 'accounts:register' %}" class="ms-1 font-medium text-primary hover:underline">S'inscrire</a>
 {% endblock %}
 
 {% block auth_content %}
-<div x-data="{ showPassword: false }">
-    <div class="mb-6 text-center">
-        <h1 class="font-display text-2xl font-bold text-white tracking-tight">Bon retour 👋</h1>
-        <p class="text-xs text-slate-400 mt-1">Connectez-vous pour retrouver vos projets et modèles ML</p>
-    </div>
+<div class="card" x-data="{ showPassword: false }">
+    <header>
+        <h1 class="text-xl font-semibold tracking-tight text-foreground">Bon retour</h1>
+        <p>Connectez-vous pour retrouver vos projets et vos modèles.</p>
+    </header>
 
-    {% if form.errors and not form.non_field_errors %}
-    <div class="mb-4 p-3 rounded-lg bg-rose-950/40 border border-rose-800/60 text-rose-300 text-xs">
-        Veuillez vérifier les informations renseignées.
-    </div>
-    {% endif %}
-
-    {% if form.non_field_errors %}
-    <div class="mb-4 p-3 rounded-lg bg-rose-950/40 border border-rose-800/60 text-rose-300 text-xs space-y-1">
-        {% for error in form.non_field_errors %}
-            <p>{{ error }}</p>
-        {% endfor %}
-    </div>
-    {% endif %}
-
-    <form method="post" action="{% url 'accounts:login' %}" class="space-y-4">
-        {% csrf_token %}
-        <input type="hidden" name="next" value="{{ next }}">
-
-        <!-- Champ Identifiant / Email -->
-        <div>
-            <label class="block text-xs font-medium text-slate-300 mb-1.5 uppercase tracking-wider">Identifiant ou Email</label>
-            <input type="text" name="username" required autofocus value="{{ form.username.value|default:'' }}"
-                   class="w-full px-3.5 py-2.5 rounded-lg bg-[#141312] border border-[#2f2c2a] text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-[#B8323C] transition-colors"
-                   placeholder="nom d'utilisateur ou email">
-            {% if form.username.errors %}
-                <p class="text-xs text-rose-400 mt-1">{{ form.username.errors.0 }}</p>
-            {% endif %}
+    <section class="space-y-4">
+        {% if form.non_field_errors %}
+        <div class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive" role="alert">
+            {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
         </div>
+        {% elif form.errors %}
+        <div class="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive" role="alert">
+            Vérifiez les informations saisies.
+        </div>
+        {% endif %}
 
-        <!-- Champ Mot de passe avec oeil Alpine.js -->
-        <div>
-            <div class="flex items-center justify-between mb-1.5">
-                <label class="text-xs font-medium text-slate-300 uppercase tracking-wider">Mot de passe</label>
-                <a href="{% url 'accounts:password_reset' %}" class="text-xs text-slate-400 hover:text-[#B8323C] transition-colors">Mot de passe oublié ?</a>
+        <form method="post" action="{% url 'accounts:login' %}" class="space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ next }}">
+
+            <div class="field">
+                <label for="id_username">Identifiant ou email</label>
+                <input class="input"
+                       id="id_username"
+                       type="text"
+                       name="username"
+                       value="{{ form.username.value|default:'' }}"
+                       autocomplete="username"
+                       required
+                       autofocus
+                       placeholder="nom d'utilisateur ou email"
+                       {% if form.username.errors %}aria-invalid="true" aria-describedby="username-error"{% endif %}>
+                {% if form.username.errors %}
+                <p id="username-error" class="text-xs text-destructive">{{ form.username.errors.0 }}</p>
+                {% endif %}
             </div>
-            <div class="relative">
-                <input :type="showPassword ? 'text' : 'password'" name="password" required
-                       class="w-full px-3.5 py-2.5 pr-10 rounded-lg bg-[#141312] border border-[#2f2c2a] text-slate-100 text-sm focus:outline-none focus:border-[#B8323C] transition-colors"
-                       placeholder="••••••••••••">
-                <button type="button" @click="showPassword = !showPassword" 
-                        class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-200"
-                        title="Afficher/masquer le mot de passe">
-                    <svg x-show="!showPassword" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                    </svg>
-                    <svg x-show="showPassword" x-cloak class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
-                    </svg>
-                </button>
+
+            <div class="field">
+                <div class="flex items-center justify-between gap-3">
+                    <label for="id_password">Mot de passe</label>
+                    <a href="{% url 'accounts:password_reset' %}" class="text-xs text-muted-foreground hover:text-primary">Mot de passe oublié ?</a>
+                </div>
+                <div class="relative">
+                    <input class="input pe-10"
+                           id="id_password"
+                           :type="showPassword ? 'text' : 'password'"
+                           name="password"
+                           autocomplete="current-password"
+                           required
+                           placeholder="••••••••"
+                           {% if form.password.errors %}aria-invalid="true" aria-describedby="password-error"{% endif %}>
+                    <button type="button"
+                            class="btn absolute end-1 top-1/2 -translate-y-1/2"
+                            data-variant="ghost"
+                            data-size="icon-sm"
+                            aria-label="Afficher ou masquer le mot de passe"
+                            @click="showPassword = !showPassword">
+                        <svg aria-hidden="true" class="size-4" x-show="!showPassword" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"></path>
+                            <circle cx="12" cy="12" r="3"></circle>
+                        </svg>
+                        <svg aria-hidden="true" class="size-4" x-show="showPassword" x-cloak viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="m2 2 20 20"></path>
+                            <path d="M6.71 6.71a10.75 10.75 0 0 0-4.648 4.942 1 1 0 0 0 0 .696 10.75 10.75 0 0 0 14.588 5.36"></path>
+                            <path d="M10.73 10.73a3 3 0 0 0 4.24 4.24"></path>
+                            <path d="M21.938 12.348a10.75 10.75 0 0 0-2.21-3.36"></path>
+                        </svg>
+                    </button>
+                </div>
+                {% if form.password.errors %}
+                <p id="password-error" class="text-xs text-destructive">{{ form.password.errors.0 }}</p>
+                {% endif %}
             </div>
-            {% if form.password.errors %}
-                <p class="text-xs text-rose-400 mt-1">{{ form.password.errors.0 }}</p>
-            {% endif %}
-        </div>
 
-        <!-- Se souvenir de moi -->
-        <div class="flex items-center">
-            <input type="checkbox" id="remember_me" name="remember_me" class="w-4 h-4 rounded bg-[#141312] border-[#2f2c2a] text-[#B8323C] focus:ring-0">
-            <label for="remember_me" class="ml-2 text-xs text-slate-300">Se souvenir de moi pendant 30 jours</label>
-        </div>
+            <div class="flex items-center gap-2">
+                <input type="checkbox" id="remember_me" name="remember_me" class="size-4 rounded border-input bg-background accent-primary">
+                <label for="remember_me" class="text-sm text-muted-foreground">Se souvenir de moi pendant 30 jours</label>
+            </div>
 
-        <!-- Bouton de Soumission -->
-        <button type="submit" 
-                class="w-full py-2.5 px-4 bg-[#B8323C] hover:bg-[#98262f] text-white font-medium rounded-lg text-sm transition-all duration-200 shadow-lg flex items-center justify-center space-x-2 mt-2">
-            <span>Se connecter au Studio</span>
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-            </svg>
-        </button>
-    </form>
+            <button type="submit" class="btn w-full">Se connecter</button>
+        </form>
+    </section>
+
+    <footer class="text-center text-xs text-muted-foreground">
+        En continuant, vous accédez à votre espace de travail personnel.
+    </footer>
 </div>
 {% endblock %}
-

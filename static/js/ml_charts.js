@@ -41,9 +41,9 @@
     }
 
     var DARK_INK_SET = {
-        "#f3ede2": "#18181B",
-        "#c9c1b4": "#334155",
-        "#9b9388": "#475569"
+        "#F3EDE2": "#171412",
+        "#C9C1B4": "#4B443D",
+        "#A69D92": "#6B6259"
     };
 
     function normHex(c) {
@@ -82,40 +82,40 @@
     function applyLightToFig(fig, snap, isLight) {
         var layout = fig.layout || {};
         layout.font = layout.font || {};
-        layout.font.color = isLight ? "#334155" : "#c9c1b4";
+        layout.font.color = isLight ? "#4B443D" : "#C9C1B4";
 
         if (layout.hoverlabel) {
-            layout.hoverlabel.bgcolor = isLight ? "#ffffff" : "#141312";
-            layout.hoverlabel.bordercolor = isLight ? "#e2e8f0" : "#4f4a46";
+            layout.hoverlabel.bgcolor = isLight ? "#ffffff" : "#1B1817";
+            layout.hoverlabel.bordercolor = isLight ? "#e2e8f0" : "#4A423E";
             if (layout.hoverlabel.font) {
                 layout.hoverlabel.font.color = isLight ? "#0f172a" : "#F3EDE2";
             }
         }
         if (layout.legend && layout.legend.font) {
-            layout.legend.font.color = isLight ? "#475569" : "#c9c1b4";
+            layout.legend.font.color = isLight ? "#6B6259" : "#C9C1B4";
         }
 
         Object.keys(layout).forEach(function (k) {
             if (isAxisKey(k) && layout[k]) {
                 var ax = layout[k];
-                ax.gridcolor = isLight ? "rgba(0, 0, 0, 0.07)" : "#2c2a28";
-                ax.linecolor = isLight ? "rgba(0, 0, 0, 0.16)" : "#3a3633";
-                ax.tickcolor = isLight ? "rgba(0, 0, 0, 0.16)" : "#3a3633";
-                ax.zerolinecolor = isLight ? "rgba(0, 0, 0, 0.16)" : "#3a3633";
-                if (ax.tickfont) { ax.tickfont.color = isLight ? "#64748b" : "#9B9388"; }
-                if (ax.title && ax.title.font) { ax.title.font.color = isLight ? "#334155" : "#c9c1b4"; }
+                ax.gridcolor = isLight ? "rgba(0, 0, 0, 0.07)" : "#2A2624";
+                ax.linecolor = isLight ? "rgba(0, 0, 0, 0.16)" : "#3A3432";
+                ax.tickcolor = isLight ? "rgba(0, 0, 0, 0.16)" : "#3A3432";
+                ax.zerolinecolor = isLight ? "rgba(0, 0, 0, 0.16)" : "#3A3432";
+                if (ax.tickfont) { ax.tickfont.color = isLight ? "#6B6259" : "#9B9388"; }
+                if (ax.title && ax.title.font) { ax.title.font.color = isLight ? "#4B443D" : "#C9C1B4"; }
             }
         });
 
         if (Array.isArray(layout.annotations)) {
             layout.annotations.forEach(function (ann, idx) {
                 var orig = snap.annotations[idx] || {};
-                var darkFont = orig.fontColor || "#c9c1b4";
+                var darkFont = orig.fontColor || "#C9C1B4";
                 var mapped = DARK_INK_SET[normHex(darkFont)];
                 ann.font = ann.font || {};
-                ann.font.color = isLight ? (mapped || "#334155") : darkFont;
+                ann.font.color = isLight ? (mapped || "#4B443D") : darkFont;
                 if (orig.arrowColor) {
-                    ann.arrowcolor = isLight ? "#64748b" : orig.arrowColor;
+                    ann.arrowcolor = isLight ? "#6B6259" : orig.arrowColor;
                 }
             });
         }
@@ -125,9 +125,9 @@
                 var orig = snap.shapes[idx] || {};
                 if (shp.line && orig.lineColor) {
                     var lc = normHex(orig.lineColor);
-                    if (lc === "#f3ede2") {
-                        shp.line.color = isLight ? "#18181B" : orig.lineColor;
-                    } else if (lc === "#3a3633") {
+                    if (lc === "#F3EDE2") {
+                        shp.line.color = isLight ? "#171412" : orig.lineColor;
+                    } else if (lc === "#3A3432") {
                         shp.line.color = isLight ? "rgba(0, 0, 0, 0.18)" : orig.lineColor;
                     }
                 }
@@ -140,21 +140,21 @@
                 trace.textfont = trace.textfont || {};
                 trace.textfont.color = isLight ? DARK_INK_SET[normHex(orig.textfontColor)] : orig.textfontColor;
             }
-            if (orig.markerColor && normHex(orig.markerColor) === "#f3ede2") {
+            if (orig.markerColor && normHex(orig.markerColor) === "#F3EDE2") {
                 trace.marker = trace.marker || {};
-                trace.marker.color = isLight ? "#18181B" : orig.markerColor;
+                trace.marker.color = isLight ? "#171412" : orig.markerColor;
             }
-            if (orig.markerLineColor && normHex(orig.markerLineColor) === "#1b1918") {
+            if (orig.markerLineColor && normHex(orig.markerLineColor) === "#151312") {
                 trace.marker = trace.marker || {};
                 trace.marker.line = trace.marker.line || {};
                 trace.marker.line.color = isLight ? "#ffffff" : orig.markerLineColor;
             }
             if (trace.colorbar) {
                 if (orig.colorbarTitleColor && trace.colorbar.title && trace.colorbar.title.font) {
-                    trace.colorbar.title.font.color = isLight ? "#334155" : orig.colorbarTitleColor;
+                    trace.colorbar.title.font.color = isLight ? "#4B443D" : orig.colorbarTitleColor;
                 }
                 if (orig.colorbarTickColor && trace.colorbar.tickfont) {
-                    trace.colorbar.tickfont.color = isLight ? "#64748b" : orig.colorbarTickColor;
+                    trace.colorbar.tickfont.color = isLight ? "#6B6259" : orig.colorbarTickColor;
                 }
             }
         });

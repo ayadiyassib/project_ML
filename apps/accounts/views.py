@@ -19,7 +19,7 @@ from apps.accounts import services
 from apps.accounts.decorators import admin_required, anonymous_only, studio_login_required
 from apps.accounts.forms import AdminCreateUserForm, LoginForm, RegisterForm, UserProfileForm
 from apps.accounts.models import UserActivityLog, UserProfile
-from apps.datasets.models import Dataset
+from apps.datasets.models import Dataset, human_size
 from apps.ml_engine.models import TrainedModel
 
 
@@ -197,7 +197,7 @@ def check_username_view(request: HttpRequest) -> HttpResponse:
 
     if len(username) < 3:
         return HttpResponse(
-            '<div class="flex items-center space-x-1.5 text-xs text-amber-400 mt-1">'
+            '<div class="flex items-center space-x-1.5 text-xs text-warning mt-1">'
             '<svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>'
             '<span>Minimum 3 caractères</span></div>'
         )
@@ -205,13 +205,13 @@ def check_username_view(request: HttpRequest) -> HttpResponse:
     exists = User.objects.filter(username__iexact=username).exists()
     if exists:
         return HttpResponse(
-            '<div class="flex items-center space-x-1.5 text-xs text-rose-400 mt-1">'
+            '<div class="flex items-center space-x-1.5 text-xs text-destructive mt-1">'
             '<svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>'
             '<span>Ce nom d\'utilisateur est déjà pris</span></div>'
         )
 
     return HttpResponse(
-        '<div class="flex items-center space-x-1.5 text-xs text-emerald-400 mt-1">'
+        '<div class="flex items-center space-x-1.5 text-xs text-success mt-1">'
         '<svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>'
         '<span>Nom d\'utilisateur disponible</span></div>'
     )
@@ -227,13 +227,13 @@ def check_email_view(request: HttpRequest) -> HttpResponse:
     exists = User.objects.filter(email__iexact=email).exists()
     if exists:
         return HttpResponse(
-            '<div class="flex items-center space-x-1.5 text-xs text-rose-400 mt-1">'
+            '<div class="flex items-center space-x-1.5 text-xs text-destructive mt-1">'
             '<svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>'
             '<span>Cet email est déjà associé à un compte</span></div>'
         )
 
     return HttpResponse(
-        '<div class="flex items-center space-x-1.5 text-xs text-emerald-400 mt-1">'
+        '<div class="flex items-center space-x-1.5 text-xs text-success mt-1">'
         '<svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>'
         '<span>Adresse email disponible</span></div>'
     )
@@ -249,12 +249,16 @@ def admin_users_view(request: HttpRequest) -> HttpResponse:
     users = services.admin_filter_users()
     create_form = AdminCreateUserForm()
 
+    from django.db.models import Sum
+
+    total_storage = Dataset.objects.aggregate(total=Sum("size_bytes"))["total"] or 0
     kpis = {
         "total_users": User.objects.count(),
         "active_users": User.objects.filter(is_active=True).count(),
         "admin_count": User.objects.filter(is_staff=True).count(),
         "total_datasets": Dataset.objects.count(),
         "total_models": TrainedModel.objects.count(),
+        "storage_used_human": human_size(total_storage),
     }
 
     context = {

@@ -194,7 +194,7 @@ class MLEngineViewsTests(TestCase):
 
         response = self.client.get(reverse("ml_engine:index"))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Moteur d'Apprentissage Automatique")
+        self.assertContains(response, "Entraînement")
         self.assertContains(response, "Forêt Aléatoire")
         self.assertContains(response, "Régression Logistique")
 

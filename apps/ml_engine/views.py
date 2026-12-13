@@ -106,7 +106,7 @@ def params_view(request: HttpRequest) -> HttpResponse:
         algo = ModelRegistry.get(algo_key)
         hyperparams = algo.get_hyperparams(task_type)
     except Exception:
-        return HttpResponse('<div class="text-xs text-rose-400 p-2">Algorithme introuvable.</div>')
+        return HttpResponse('<div class="text-xs text-destructive p-2">Algorithme introuvable.</div>')
 
     return render(
         request,

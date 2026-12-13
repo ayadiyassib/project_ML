@@ -287,9 +287,9 @@ class ProfileAndUpdateTest(TestCase):
     def test_profile_page_displays_stats(self):
         response = self.client.get(reverse("accounts:profile"))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Datasets Importés")
-        self.assertContains(response, "Modèles Entraînés")
-        self.assertContains(response, "Stockage Données")
+        self.assertContains(response, "Datasets importés")
+        self.assertContains(response, "Modèles entraînés")
+        self.assertContains(response, "Stockage données")
 
     def test_update_profile_info(self):
         response = self.client.post(

@@ -176,7 +176,7 @@ def get_algorithm_by_slug(slug: str) -> Optional[Dict[str, Any]]:
                 raw_text = file_path.read_text(encoding="utf-8")
                 algo_data["html_content"] = render_markdown_content(raw_text)
             else:
-                algo_data["html_content"] = "<p class='text-slate-400'>Fiche en cours de rédaction.</p>"
+                algo_data["html_content"] = "<p class='text-muted-foreground'>Fiche en cours de rédaction.</p>"
             return algo_data
     return None
 
@@ -196,7 +196,7 @@ def get_tutorial_by_slug(slug: str) -> Optional[Dict[str, Any]]:
                 raw_text = file_path.read_text(encoding="utf-8")
                 tut_data["html_content"] = render_markdown_content(raw_text)
             else:
-                tut_data["html_content"] = "<p class='text-slate-400'>Tutoriel en cours de rédaction.</p>"
+                tut_data["html_content"] = "<p class='text-muted-foreground'>Tutoriel en cours de rédaction.</p>"
             return tut_data
     return None
 

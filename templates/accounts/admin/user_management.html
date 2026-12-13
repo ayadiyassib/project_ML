@@ -3,52 +3,49 @@
 {% block title %}Gestion des Utilisateurs | ML Studio Admin{% endblock %}
 
 {% block content %}
-<div class="space-y-6" x-data="{ createModalOpen: {% if modal_open %}true{% else %}false{% endif %} }">
-    
-    <!-- En-tête de la Page avec Actions -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
-        <div>
-            <div class="flex items-center space-x-3">
-                <h1 class="text-2xl font-bold font-display text-slate-900 dark:text-white">Gestion des Utilisateurs</h1>
-                <span class="px-2 py-0.5 text-xs font-mono rounded bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-300 border dark:border-rose-500/30">Admin SaaS</span>
-            </div>
-            <p class="text-xs text-slate-600 dark:text-slate-400 mt-1">Supervisez les comptes enregistrés, attribuez des rôles et gérez les accès à la plateforme.</p>
-        </div>
+<div class="mx-auto max-w-6xl space-y-6" x-data="{ createModalOpen: {% if modal_open %}true{% else %}false{% endif %} }">
 
-        <button @click="createModalOpen = true" 
-                class="inline-flex items-center space-x-2 px-4 py-2.5 bg-[#B8323C] hover:bg-[#98262f] text-white text-xs font-medium rounded-lg transition-colors shadow-lg shrink-0">
-            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-            </svg>
-            <span>Nouvel Utilisateur</span>
+    <!-- Page header -->
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div class="min-w-0">
+            <h1 class="text-2xl font-semibold tracking-tight text-foreground">Administration</h1>
+            <p class="mt-1 max-w-2xl text-sm text-muted-foreground">Supervisez les comptes, les rôles et l'activité de la plateforme.</p>
+        </div>
+        <button @click="createModalOpen = true" class="btn" data-size="sm">
+            <svg aria-hidden="true" data-icon="inline-start" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"></path></svg>
+            Nouvel utilisateur
         </button>
     </div>
 
-    <!-- Cartes KPIs Administrateur -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-[#1B1918] border border-[#2f2c2a] rounded-xl p-4 shadow">
-            <p class="text-[11px] font-mono text-slate-600 dark:text-slate-400 uppercase tracking-wider">Total Comptes</p>
-            <p class="text-2xl font-bold font-mono text-slate-900 dark:text-white mt-1">{{ kpis.total_users }}</p>
+    <!-- Platform supervision -->
+    <div class="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border lg:grid-cols-5">
+        <div class="bg-card p-4">
+            <p class="text-xs text-muted-foreground">Comptes</p>
+            <p class="mt-1 text-xl font-semibold tabular-nums text-foreground">{{ kpis.total_users }}</p>
         </div>
-        <div class="bg-[#1B1918] border border-[#2f2c2a] rounded-xl p-4 shadow">
-            <p class="text-[11px] font-mono text-emerald-700 dark:text-emerald-400 uppercase tracking-wider">Comptes Actifs</p>
-            <p class="text-2xl font-bold font-mono text-emerald-700 dark:text-emerald-300 mt-1">{{ kpis.active_users }}</p>
+        <div class="bg-card p-4">
+            <p class="text-xs text-muted-foreground">Actifs</p>
+            <p class="mt-1 text-xl font-semibold tabular-nums text-success">{{ kpis.active_users }}</p>
         </div>
-        <div class="bg-[#1B1918] border border-[#2f2c2a] rounded-xl p-4 shadow">
-            <p class="text-[11px] font-mono text-[#B8323C] dark:text-indigo-400 uppercase tracking-wider">Total Datasets</p>
-            <p class="text-2xl font-bold font-mono text-[#98262f] dark:text-indigo-300 mt-1">{{ kpis.total_datasets }}</p>
+        <div class="bg-card p-4">
+            <p class="text-xs text-muted-foreground">Datasets</p>
+            <p class="mt-1 text-xl font-semibold tabular-nums text-foreground">{{ kpis.total_datasets }}</p>
         </div>
-        <div class="bg-[#1B1918] border border-[#2f2c2a] rounded-xl p-4 shadow">
-            <p class="text-[11px] font-mono text-amber-700 dark:text-purple-400 uppercase tracking-wider">Modèles Entraînés</p>
-            <p class="text-2xl font-bold font-mono text-amber-700 dark:text-purple-300 mt-1">{{ kpis.total_models }}</p>
+        <div class="bg-card p-4">
+            <p class="text-xs text-muted-foreground">Modèles</p>
+            <p class="mt-1 text-xl font-semibold tabular-nums text-foreground">{{ kpis.total_models }}</p>
+        </div>
+        <div class="bg-card p-4">
+            <p class="text-xs text-muted-foreground">Stockage</p>
+            <p class="mt-1 text-xl font-semibold tabular-nums text-foreground">{{ kpis.storage_used_human }}</p>
         </div>
     </div>
 
     <!-- Barre de Recherche & Filtres HTMX -->
-    <div class="bg-[#1B1918] border border-[#2f2c2a] rounded-xl p-4 flex flex-col md:flex-row items-center justify-between gap-4">
+    <div class="bg-card border border-border rounded-xl p-4 flex flex-col md:flex-row items-center justify-between gap-4">
         <!-- Recherche Instantanée -->
         <div class="relative w-full md:w-96">
-            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-muted-foreground">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                 </svg>
@@ -59,7 +56,7 @@
                    hx-target="#users-table-container"
                    hx-include="[name='role'], [name='status']"
                    placeholder="Rechercher par nom, username ou email..." 
-                   class="w-full pl-9 pr-4 py-2 bg-[#141312] border border-[#2f2c2a] rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-[#B8323C] transition-colors">
+                   class="w-full pl-9 pr-4 py-2 bg-muted border border-border rounded-lg text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-ring transition-colors">
         </div>
 
         <!-- Filtres par Rôle & Statut -->
@@ -69,7 +66,7 @@
                     hx-trigger="change"
                     hx-target="#users-table-container"
                     hx-include="[name='q'], [name='status']"
-                    class="bg-[#141312] border border-[#2f2c2a] text-xs text-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-[#B8323C]">
+                    class="bg-muted border border-border text-xs text-muted-foreground rounded-lg px-3 py-2 focus:outline-none focus:border-ring">
                 <option value="">Tous les rôles</option>
                 <option value="admin">Administrateurs</option>
                 <option value="user">Membres standard</option>
@@ -79,7 +76,7 @@
                     hx-trigger="change"
                     hx-target="#users-table-container"
                     hx-include="[name='q'], [name='role']"
-                    class="bg-[#141312] border border-[#2f2c2a] text-xs text-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:border-[#B8323C]">
+                    class="bg-muted border border-border text-xs text-muted-foreground rounded-lg px-3 py-2 focus:outline-none focus:border-ring">
                 <option value="">Tous les statuts</option>
                 <option value="active">Actifs</option>
                 <option value="inactive">Inactifs / Suspendus</option>
@@ -88,7 +85,7 @@
     </div>
 
     <!-- Conteneur Tableau des Utilisateurs (Cible HTMX) -->
-    <div id="users-table-container" class="bg-[#1B1918] border border-[#2f2c2a] rounded-xl overflow-hidden shadow-xl">
+    <div id="users-table-container" class="bg-card border border-border rounded-xl overflow-hidden">
         {% include 'accounts/admin/partials/_users_table.html' %}
     </div>
 

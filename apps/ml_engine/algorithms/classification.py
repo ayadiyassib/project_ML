@@ -10,6 +10,7 @@ Supervised learning algorithms (Classification & dual Classification/Regression)
 
 from __future__ import annotations
 
+import inspect
 from typing import Any, Dict, List, Optional
 import numpy as np
 from sklearn.base import BaseEstimator
@@ -70,13 +71,16 @@ class LogisticRegressionAlgorithm(BaseAlgorithm):
         penalty = field_dict["penalty"].clean_value(params.get("penalty"))
         max_iter = field_dict["max_iter"].clean_value(params.get("max_iter"))
         solver = "saga" if penalty == "l1" else "lbfgs"
+        common = dict(solver=solver, max_iter=int(max_iter), random_state=42)
+
+        # scikit-learn 1.10 replaced penalty/C with alpha/l1_ratio.
+        if "penalty" in inspect.signature(LogisticRegression).parameters:
+            return LogisticRegression(C=float(c_val), penalty=penalty, **common)
 
         return LogisticRegression(
-            C=float(c_val),
-            penalty=penalty,
-            solver=solver,
-            max_iter=int(max_iter),
-            random_state=42,
+            alpha=1.0 / float(c_val),
+            l1_ratio=1.0 if penalty == "l1" else 0.0,
+            **common,
         )
 
     def extract_diagnostics(

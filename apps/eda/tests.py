@@ -293,7 +293,7 @@ class ThemeTests(SimpleTestCase):
         self.assertTrue(chart.id.startswith("fig-k-"))
 
     def test_series_colours_never_cycle(self) -> None:
-        self.assertEqual(theme.series_color(0), "#3987e5")
+        self.assertEqual(theme.series_color(0), theme.CATEGORICAL[0])
         self.assertEqual(theme.series_color(8), theme.OVERFLOW_COLOR)
         self.assertEqual(theme.series_color(25), theme.OVERFLOW_COLOR)
 

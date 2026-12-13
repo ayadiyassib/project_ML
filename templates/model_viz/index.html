@@ -7,30 +7,17 @@
 <div class="max-w-[1500px] mx-auto space-y-6">
 
     <!-- Header -->
-    <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 pb-6 border-b border-slate-800">
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div class="min-w-0">
-            <div class="inline-flex items-center gap-2 text-[10px] font-mono mb-2">
-                <span class="px-2 py-0.5 rounded-[2px] border border-indigo-500/40 text-indigo-300 tracking-label uppercase">Étape 05</span>
-                <span class="text-slate-600">·</span>
-                <span class="text-slate-500 uppercase tracking-label">Module Diagnostics</span>
-            </div>
-            <h1 class="font-display text-[1.9rem] leading-tight font-semibold text-paper tracking-[0.01em]">Diagnostics &amp; Visualisation du Modèle</h1>
-            <p class="text-slate-400 text-xs mt-1 max-w-2xl">
-                Matrice de confusion, courbes ROC et Précision-Rappel, résidus, frontières de décision,
-                clusters PCA, importance des variables et convergence du réseau de neurones.
+            <h1 class="text-2xl font-semibold tracking-tight text-foreground">Diagnostics</h1>
+            <p class="mt-1 max-w-2xl text-sm text-muted-foreground">
+                Matrice de confusion, courbes ROC, résidus, clusters PCA, importance des variables et convergence du réseau.
             </p>
         </div>
         {% if model %}
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <a href="{% url 'ml_engine:index' %}"
-               class="inline-flex items-center whitespace-nowrap text-[11px] text-slate-400 hover:text-slate-200 bg-slate-900/60 hover:bg-slate-800 border border-slate-800 px-3 py-2 rounded-lg transition-colors">
-                Entraîner un autre modèle
-            </a>
-            <a href="{% url 'export_inference:index' %}"
-               class="inline-flex items-center gap-1.5 whitespace-nowrap text-[11px] font-medium text-indigo-300 hover:text-white bg-transparent hover:bg-indigo-500/10 border border-indigo-500/40 px-3 py-2 rounded-lg transition-colors">
-                Export &amp; inférence
-                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>
-            </a>
+        <div class="flex shrink-0 flex-wrap items-center gap-2">
+            <a href="{% url 'ml_engine:index' %}" class="btn" data-variant="outline" data-size="sm">Entraîner un autre modèle</a>
+            <a href="{% url 'export_inference:index' %}" class="btn" data-size="sm">Export &amp; inférence</a>
         </div>
         {% endif %}
     </div>
@@ -46,8 +33,8 @@
     {% elif not model %}
     <div class="space-y-5">
         {% if model_warning %}
-        <div class="bg-amber-500/5 border border-amber-500/25 rounded-xl p-4 flex items-start gap-3 max-w-3xl mx-auto">
-            <svg class="w-4 h-4 text-amber-300 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" /></svg>
+        <div class="bg-warning/5 border border-warning/25 rounded-xl p-4 flex items-start gap-3 max-w-3xl mx-auto">
+            <svg class="w-4 h-4 text-warning shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" /></svg>
             <p class="text-xs text-amber-100">{{ model_warning }}</p>
         </div>
         {% endif %}
@@ -56,13 +43,13 @@
 
         {% if prepared.task_type == 'clustering' %}
         <div class="space-y-2">
-            <p class="text-[11px] text-slate-400 max-w-3xl">
-                <strong class="text-slate-200">Avant d'entraîner K-Means</strong> : la méthode du coude et le score de silhouette
+            <p class="text-xs text-muted-foreground max-w-3xl">
+                <strong class="text-foreground">Avant d'entraîner K-Means</strong> : la méthode du coude et le score de silhouette
                 ci-dessous, calculés sur vos données prétraitées, vous aident à choisir le nombre de clusters k.
             </p>
             <div hx-get="{% url 'model_viz:elbow' %}" hx-trigger="intersect once" hx-swap="outerHTML"
-                 class="h-[460px] rounded-2xl border border-slate-800 bg-[#1b1918] animate-pulse flex items-center justify-center">
-                <span class="text-[10px] font-mono text-slate-500">K-Means pour k = 2 … 10…</span>
+                 class="h-[460px] rounded-2xl border border-border bg-card animate-pulse flex items-center justify-center">
+                <span class="text-xs font-mono text-muted-foreground">K-Means pour k = 2 … 10…</span>
             </div>
         </div>
         {% endif %}
@@ -70,14 +57,14 @@
 
     {% else %}
     <!-- Model summary -->
-    <div class="bg-[#1b1918] border border-slate-800 rounded-2xl p-5">
+    <div class="bg-card border border-border rounded-2xl p-5">
         <div class="flex flex-wrap items-center gap-3 mb-4">
             <div class="min-w-0">
-                <p class="text-[9px] uppercase tracking-label text-slate-500">Modèle analysé</p>
-                <h2 class="font-display text-xl text-paper mt-0.5 truncate">{{ model.name }}</h2>
+                <p class="text-xs text-muted-foreground">Modèle analysé</p>
+                <h2 class="text-xl text-foreground mt-0.5 truncate">{{ model.name }}</h2>
             </div>
             {% include 'components/badge.html' with badge_type=model.task_type %}
-            <span class="ml-auto text-[10px] font-mono text-slate-500">
+            <span class="ml-auto text-xs font-mono text-muted-foreground">
                 {{ dataset.name }} · cible {{ prepared.target|default:"—" }} · {{ prepared.test_rows|default:prepared.train_rows }} obs. évaluées
             </span>
         </div>
@@ -86,22 +73,22 @@
         {% include 'eda/_error.html' with error=error %}
         {% elif diagnostics %}
         {% with s=diagnostics.summary %}
-        <dl class="grid grid-cols-2 md:grid-cols-4 gap-px bg-slate-800/70 border border-slate-800 rounded-xl overflow-hidden">
+        <dl class="grid grid-cols-2 md:grid-cols-4 gap-px bg-muted/70 border border-border rounded-xl overflow-hidden">
             {% if model.task_type == 'regression' %}
-            <div class="bg-[#1b1918] p-4"><dt class="text-[9px] uppercase tracking-label text-slate-500">R² (test)</dt><dd class="font-display text-2xl text-paper mt-1">{{ s.r2|floatformat:3 }}</dd></div>
-            <div class="bg-[#1b1918] p-4"><dt class="text-[9px] uppercase tracking-label text-slate-500">RMSE</dt><dd class="font-display text-2xl text-paper mt-1">{{ s.rmse|floatformat:3 }}</dd></div>
-            <div class="bg-[#1b1918] p-4"><dt class="text-[9px] uppercase tracking-label text-slate-500">MAE</dt><dd class="font-display text-2xl text-paper mt-1">{{ s.mae|floatformat:3 }}</dd></div>
-            <div class="bg-[#1b1918] p-4"><dt class="text-[9px] uppercase tracking-label text-slate-500">Résidu moyen</dt><dd class="font-display text-2xl text-paper mt-1">{{ s.residual_mean|floatformat:3 }}</dd><p class="text-[10px] text-slate-500">≈ 0 si le modèle est sans biais</p></div>
+            <div class="bg-card p-4"><dt class="text-xs text-muted-foreground">R² (test)</dt><dd class="text-2xl text-foreground mt-1">{{ s.r2|floatformat:3 }}</dd></div>
+            <div class="bg-card p-4"><dt class="text-xs text-muted-foreground">RMSE</dt><dd class="text-2xl text-foreground mt-1">{{ s.rmse|floatformat:3 }}</dd></div>
+            <div class="bg-card p-4"><dt class="text-xs text-muted-foreground">MAE</dt><dd class="text-2xl text-foreground mt-1">{{ s.mae|floatformat:3 }}</dd></div>
+            <div class="bg-card p-4"><dt class="text-xs text-muted-foreground">Résidu moyen</dt><dd class="text-2xl text-foreground mt-1">{{ s.residual_mean|floatformat:3 }}</dd><p class="text-xs text-muted-foreground">≈ 0 si le modèle est sans biais</p></div>
             {% elif model.task_type == 'classification' %}
-            <div class="bg-[#1b1918] p-4"><dt class="text-[9px] uppercase tracking-label text-slate-500">Exactitude (test)</dt><dd class="font-display text-2xl text-paper mt-1">{% widthratio s.accuracy 1 100 %}<span class="text-sm text-slate-400">%</span></dd></div>
-            <div class="bg-[#1b1918] p-4"><dt class="text-[9px] uppercase tracking-label text-slate-500">ROC-AUC</dt><dd class="font-display text-2xl text-paper mt-1">{% if s.roc_auc is not None %}{{ s.roc_auc|floatformat:3 }}{% else %}—{% endif %}</dd>{% if s.n_classes > 2 %}<p class="text-[10px] text-slate-500">micro-moyenne</p>{% endif %}</div>
-            <div class="bg-[#1b1918] p-4"><dt class="text-[9px] uppercase tracking-label text-slate-500">Erreurs</dt><dd class="font-display text-2xl text-paper mt-1">{{ s.n_errors }}<span class="text-sm text-slate-400"> / {{ s.n_test }}</span></dd></div>
-            <div class="bg-[#1b1918] p-4"><dt class="text-[9px] uppercase tracking-label text-slate-500">Classes</dt><dd class="font-display text-2xl text-paper mt-1">{{ s.n_classes }}</dd></div>
+            <div class="bg-card p-4"><dt class="text-xs text-muted-foreground">Exactitude (test)</dt><dd class="text-2xl text-foreground mt-1">{% widthratio s.accuracy 1 100 %}<span class="text-sm text-muted-foreground">%</span></dd></div>
+            <div class="bg-card p-4"><dt class="text-xs text-muted-foreground">ROC-AUC</dt><dd class="text-2xl text-foreground mt-1">{% if s.roc_auc is not None %}{{ s.roc_auc|floatformat:3 }}{% else %}—{% endif %}</dd>{% if s.n_classes > 2 %}<p class="text-xs text-muted-foreground">micro-moyenne</p>{% endif %}</div>
+            <div class="bg-card p-4"><dt class="text-xs text-muted-foreground">Erreurs</dt><dd class="text-2xl text-foreground mt-1">{{ s.n_errors }}<span class="text-sm text-muted-foreground"> / {{ s.n_test }}</span></dd></div>
+            <div class="bg-card p-4"><dt class="text-xs text-muted-foreground">Classes</dt><dd class="text-2xl text-foreground mt-1">{{ s.n_classes }}</dd></div>
             {% else %}
-            <div class="bg-[#1b1918] p-4"><dt class="text-[9px] uppercase tracking-label text-slate-500">Clusters (k)</dt><dd class="font-display text-2xl text-paper mt-1">{{ s.n_clusters }}</dd></div>
-            <div class="bg-[#1b1918] p-4"><dt class="text-[9px] uppercase tracking-label text-slate-500">Silhouette moyenne</dt><dd class="font-display text-2xl text-paper mt-1">{{ s.silhouette|floatformat:3|default:"—" }}</dd><p class="text-[10px] text-slate-500">∈ [−1, 1], plus haut = mieux</p></div>
-            <div class="bg-[#1b1918] p-4"><dt class="text-[9px] uppercase tracking-label text-slate-500">s(i) &lt; 0</dt><dd class="font-display text-2xl text-paper mt-1">{% if s.negative_share is not None %}{% widthratio s.negative_share 1 100 %}<span class="text-sm text-slate-400">%</span>{% else %}—{% endif %}</dd></div>
-            <div class="bg-[#1b1918] p-4"><dt class="text-[9px] uppercase tracking-label text-slate-500">Observations</dt><dd class="font-display text-2xl text-paper mt-1">{{ s.n_samples }}</dd></div>
+            <div class="bg-card p-4"><dt class="text-xs text-muted-foreground">Clusters (k)</dt><dd class="text-2xl text-foreground mt-1">{{ s.n_clusters }}</dd></div>
+            <div class="bg-card p-4"><dt class="text-xs text-muted-foreground">Silhouette moyenne</dt><dd class="text-2xl text-foreground mt-1">{{ s.silhouette|floatformat:3|default:"—" }}</dd><p class="text-xs text-muted-foreground">∈ [−1, 1], plus haut = mieux</p></div>
+            <div class="bg-card p-4"><dt class="text-xs text-muted-foreground">s(i) &lt; 0</dt><dd class="text-2xl text-foreground mt-1">{% if s.negative_share is not None %}{% widthratio s.negative_share 1 100 %}<span class="text-sm text-muted-foreground">%</span>{% else %}—{% endif %}</dd></div>
+            <div class="bg-card p-4"><dt class="text-xs text-muted-foreground">Observations</dt><dd class="text-2xl text-foreground mt-1">{{ s.n_samples }}</dd></div>
             {% endif %}
         </dl>
         {% endwith %}
@@ -116,22 +103,22 @@
 
         {% if diagnostics.needs_permutation %}
         <div hx-get="{% url 'model_viz:permutation' %}" hx-trigger="intersect once" hx-swap="outerHTML"
-             class="h-[380px] rounded-2xl border border-slate-800 bg-[#1b1918] animate-pulse flex items-center justify-center">
-            <span class="text-[10px] font-mono text-slate-500">Importance par permutation…</span>
+             class="h-[380px] rounded-2xl border border-border bg-card animate-pulse flex items-center justify-center">
+            <span class="text-xs font-mono text-muted-foreground">Importance par permutation…</span>
         </div>
         {% endif %}
 
         {% if diagnostics.can_draw_boundary %}
         <div hx-get="{% url 'model_viz:boundary' %}" hx-trigger="intersect once" hx-swap="outerHTML"
-             class="lg:col-span-2 h-[480px] rounded-2xl border border-slate-800 bg-[#1b1918] animate-pulse flex items-center justify-center">
-            <span class="text-[10px] font-mono text-slate-500">Projection PCA et frontière de décision…</span>
+             class="lg:col-span-2 h-[480px] rounded-2xl border border-border bg-card animate-pulse flex items-center justify-center">
+            <span class="text-xs font-mono text-muted-foreground">Projection PCA et frontière de décision…</span>
         </div>
         {% endif %}
 
         {% if model.task_type == 'clustering' %}
         <div hx-get="{% url 'model_viz:elbow' %}" hx-trigger="intersect once" hx-swap="outerHTML"
-             class="lg:col-span-2 h-[460px] rounded-2xl border border-slate-800 bg-[#1b1918] animate-pulse flex items-center justify-center">
-            <span class="text-[10px] font-mono text-slate-500">Méthode du coude (k = 2 … 10)…</span>
+             class="lg:col-span-2 h-[460px] rounded-2xl border border-border bg-card animate-pulse flex items-center justify-center">
+            <span class="text-xs font-mono text-muted-foreground">Méthode du coude (k = 2 … 10)…</span>
         </div>
         {% endif %}
     </div>

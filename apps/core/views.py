@@ -19,7 +19,7 @@ def root_view(request):
     return render(request, "core/landing.html")
 
 
-def _next_step(state):
+def _next_step(state, completed):
     """The one action the dashboard should recommend."""
     if not state.get("dataset_name"):
         return {
@@ -45,12 +45,28 @@ def _next_step(state):
             "cta": "Entraîner un modèle",
             "url": "ml_engine:index",
         }
+    if 5 not in completed:
+        return {
+            "num": 5,
+            "label": "Explorer les diagnostics",
+            "description": "Analysez les performances, les erreurs et les variables importantes du modèle.",
+            "cta": "Voir les diagnostics",
+            "url": "model_viz:index",
+        }
+    if 6 not in completed:
+        return {
+            "num": 6,
+            "label": "Exporter le modèle",
+            "description": "Téléchargez le pipeline .joblib, les prédictions ou le rapport PDF.",
+            "cta": "Aller à l'export",
+            "url": "export_inference:index",
+        }
     return {
-        "num": 5,
-        "label": "Explorer les diagnostics",
-        "description": "Analysez les performances, les erreurs et les variables importantes du modèle.",
-        "cta": "Voir les diagnostics",
-        "url": "model_viz:index",
+        "num": 6,
+        "label": "Projet terminé",
+        "description": "Le pipeline est complet. Téléchargez les artefacts ou commencez un nouveau projet.",
+        "cta": "Télécharger le pipeline",
+        "url": "export_inference:index",
     }
 
 
@@ -59,7 +75,7 @@ def dashboard_view(request):
     """The studio overview: where the project is, and what to do next."""
     state = request.session.get("project_state", DEFAULT_PROJECT_STATE)
     completed = _completed_steps(state)
-    next_step = _next_step(state)
+    next_step = _next_step(state, completed)
 
     steps = [
         {

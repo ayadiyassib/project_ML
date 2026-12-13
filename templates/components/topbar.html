@@ -23,12 +23,32 @@
                 </svg>
             </li>
             <li>
-                <span aria-current="page" class="truncate">{{ project.dataset_name|default:"Projet initial" }}</span>
+                <span aria-current="page" class="truncate">
+                    {% if request.resolver_match.url_name == 'dashboard' %}Vue d'ensemble
+                    {% elif 'datasets' in request.resolver_match.namespaces %}Données
+                    {% elif 'eda' in request.resolver_match.namespaces %}Exploration
+                    {% elif 'preprocessing' in request.resolver_match.namespaces %}Prétraitement
+                    {% elif 'ml_engine' in request.resolver_match.namespaces %}Entraînement
+                    {% elif 'model_viz' in request.resolver_match.namespaces %}Diagnostics
+                    {% elif 'export_inference' in request.resolver_match.namespaces %}Export
+                    {% elif 'docs_tutorials' in request.resolver_match.namespaces %}Documentation
+                    {% elif request.resolver_match.url_name == 'profile' %}Profil
+                    {% elif request.resolver_match.url_name == 'admin_users' %}Administration
+                    {% else %}{{ project.dataset_name|default:"Projet initial" }}{% endif %}
+                </span>
             </li>
         </ol>
     </nav>
 
     <div class="ms-auto flex shrink-0 items-center gap-1.5">
+        <a href="{% url 'docs_tutorials:index' %}" class="btn {% if 'docs_tutorials' in request.resolver_match.namespaces %}text-primary{% endif %}" data-variant="ghost" data-size="sm" aria-label="Documentation" {% if 'docs_tutorials' in request.resolver_match.namespaces %}aria-current="page"{% endif %}>
+            <svg aria-hidden="true" data-icon="inline-start" class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+            </svg>
+            <span class="hidden sm:inline">Documentation</span>
+        </a>
+
         <button type="button"
                 class="btn"
                 data-variant="ghost"

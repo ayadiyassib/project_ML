@@ -20,7 +20,7 @@ class LoginForm(forms.Form):
         max_length=150,
         widget=forms.TextInput(
             attrs={
-                "class": "w-full px-3.5 py-2.5 rounded-lg bg-[#141312] border border-[#2f2c2a] text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-[#B8323C] transition-colors",
+                "class": "input",
                 "placeholder": "Nom d'utilisateur ou email",
                 "autofocus": True,
             }
@@ -30,7 +30,7 @@ class LoginForm(forms.Form):
         label="Mot de passe",
         widget=forms.PasswordInput(
             attrs={
-                "class": "w-full px-3.5 py-2.5 pr-10 rounded-lg bg-[#141312] border border-[#2f2c2a] text-slate-100 text-sm focus:outline-none focus:border-[#B8323C] transition-colors",
+                "class": "input pe-10",
                 "placeholder": "••••••••••••",
             }
         ),
@@ -40,7 +40,7 @@ class LoginForm(forms.Form):
         required=False,
         widget=forms.CheckboxInput(
             attrs={
-                "class": "w-4 h-4 rounded bg-[#141312] border-[#2f2c2a] text-[#B8323C] focus:ring-0",
+                "class": "size-4 rounded border-input bg-background accent-primary",
             }
         ),
     )
@@ -54,7 +54,7 @@ class RegisterForm(forms.Form):
         max_length=150,
         widget=forms.TextInput(
             attrs={
-                "class": "w-full px-3.5 py-2.5 rounded-lg bg-[#141312] border border-[#2f2c2a] text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-[#B8323C] transition-colors",
+                "class": "input",
                 "placeholder": "yassine_ml",
                 "hx-post": "/auth/check-username/",
                 "hx-trigger": "keyup changed delay:300ms",
@@ -68,7 +68,7 @@ class RegisterForm(forms.Form):
         required=False,
         widget=forms.TextInput(
             attrs={
-                "class": "w-full px-3.5 py-2.5 rounded-lg bg-[#141312] border border-[#2f2c2a] text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-[#B8323C] transition-colors",
+                "class": "input",
                 "placeholder": "Yassine",
             }
         ),
@@ -79,7 +79,7 @@ class RegisterForm(forms.Form):
         required=False,
         widget=forms.TextInput(
             attrs={
-                "class": "w-full px-3.5 py-2.5 rounded-lg bg-[#141312] border border-[#2f2c2a] text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-[#B8323C] transition-colors",
+                "class": "input",
                 "placeholder": "Ayadi",
             }
         ),
@@ -88,7 +88,7 @@ class RegisterForm(forms.Form):
         label="Adresse Email",
         widget=forms.EmailInput(
             attrs={
-                "class": "w-full px-3.5 py-2.5 rounded-lg bg-[#141312] border border-[#2f2c2a] text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-[#B8323C] transition-colors",
+                "class": "input",
                 "placeholder": "nom@example.com",
                 "hx-post": "/auth/check-email/",
                 "hx-trigger": "keyup changed delay:300ms",
@@ -100,7 +100,7 @@ class RegisterForm(forms.Form):
         label="Mot de passe",
         widget=forms.PasswordInput(
             attrs={
-                "class": "w-full px-3.5 py-2.5 pr-10 rounded-lg bg-[#141312] border border-[#2f2c2a] text-slate-100 text-sm focus:outline-none focus:border-[#B8323C] transition-colors",
+                "class": "input pe-10",
                 "placeholder": "••••••••••••",
                 "@input": "checkStrength($event.target.value)",
             }
@@ -110,7 +110,7 @@ class RegisterForm(forms.Form):
         label="Confirmer le mot de passe",
         widget=forms.PasswordInput(
             attrs={
-                "class": "w-full px-3.5 py-2.5 rounded-lg bg-[#141312] border border-[#2f2c2a] text-slate-100 text-sm focus:outline-none focus:border-[#B8323C] transition-colors",
+                "class": "input",
                 "placeholder": "••••••••••••",
             }
         ),
@@ -151,7 +151,7 @@ class UserProfileForm(forms.ModelForm):
         max_length=150,
         required=False,
         widget=forms.TextInput(
-            attrs={"class": "w-full px-3.5 py-2 rounded-lg bg-[#141312] border border-[#2f2c2a] text-white text-sm focus:outline-none focus:border-[#B8323C]"}
+            attrs={"class": "input"}
         ),
     )
     last_name = forms.CharField(
@@ -159,13 +159,13 @@ class UserProfileForm(forms.ModelForm):
         max_length=150,
         required=False,
         widget=forms.TextInput(
-            attrs={"class": "w-full px-3.5 py-2 rounded-lg bg-[#141312] border border-[#2f2c2a] text-white text-sm focus:outline-none focus:border-[#B8323C]"}
+            attrs={"class": "input"}
         ),
     )
     email = forms.EmailField(
         label="Adresse Email",
         widget=forms.EmailInput(
-            attrs={"class": "w-full px-3.5 py-2 rounded-lg bg-[#141312] border border-[#2f2c2a] text-white text-sm focus:outline-none focus:border-[#B8323C]"}
+            attrs={"class": "input"}
         ),
     )
     organization = forms.CharField(
@@ -173,14 +173,14 @@ class UserProfileForm(forms.ModelForm):
         max_length=150,
         required=False,
         widget=forms.TextInput(
-            attrs={"class": "w-full px-3.5 py-2 rounded-lg bg-[#141312] border border-[#2f2c2a] text-white text-sm focus:outline-none focus:border-[#B8323C]"}
+            attrs={"class": "input"}
         ),
     )
     avatar_color = forms.CharField(
         label="Couleur d'avatar",
         max_length=7,
         widget=forms.TextInput(
-            attrs={"type": "color", "class": "w-12 h-9 p-1 rounded-lg bg-[#141312] border border-[#2f2c2a] cursor-pointer"}
+            attrs={"type": "color", "class": "h-9 w-12 rounded-lg border border-input bg-background p-1 cursor-pointer"}
         ),
     )
 
@@ -222,13 +222,13 @@ class AdminCreateUserForm(forms.Form):
         label="Nom d'utilisateur",
         max_length=150,
         widget=forms.TextInput(
-            attrs={"class": "w-full px-3 py-2 rounded-lg bg-[#141312] border border-[#2f2c2a] text-white text-xs focus:outline-none focus:border-[#B8323C]", "placeholder": "nouvel_utilisateur"}
+            attrs={"class": "input", "placeholder": "nouvel_utilisateur"}
         ),
     )
     email = forms.EmailField(
         label="Email",
         widget=forms.EmailInput(
-            attrs={"class": "w-full px-3 py-2 rounded-lg bg-[#141312] border border-[#2f2c2a] text-white text-xs focus:outline-none focus:border-[#B8323C]", "placeholder": "user@example.com"}
+            attrs={"class": "input", "placeholder": "user@example.com"}
         ),
     )
     first_name = forms.CharField(
@@ -236,7 +236,7 @@ class AdminCreateUserForm(forms.Form):
         max_length=150,
         required=False,
         widget=forms.TextInput(
-            attrs={"class": "w-full px-3 py-2 rounded-lg bg-[#141312] border border-[#2f2c2a] text-white text-xs focus:outline-none focus:border-[#B8323C]"}
+            attrs={"class": "input"}
         ),
     )
     last_name = forms.CharField(
@@ -244,20 +244,20 @@ class AdminCreateUserForm(forms.Form):
         max_length=150,
         required=False,
         widget=forms.TextInput(
-            attrs={"class": "w-full px-3 py-2 rounded-lg bg-[#141312] border border-[#2f2c2a] text-white text-xs focus:outline-none focus:border-[#B8323C]"}
+            attrs={"class": "input"}
         ),
     )
     role = forms.ChoiceField(
         label="Rôle",
         choices=[("USER", "Membre Standard"), ("ADMIN", "Administrateur")],
         widget=forms.Select(
-            attrs={"class": "w-full px-3 py-2 rounded-lg bg-[#141312] border border-[#2f2c2a] text-white text-xs focus:outline-none focus:border-[#B8323C]"}
+            attrs={"class": "input"}
         ),
     )
     password = forms.CharField(
         label="Mot de passe initial",
         widget=forms.PasswordInput(
-            attrs={"class": "w-full px-3 py-2 rounded-lg bg-[#141312] border border-[#2f2c2a] text-white text-xs focus:outline-none focus:border-[#B8323C]", "placeholder": "••••••••••••"}
+            attrs={"class": "input", "placeholder": "••••••••••••"}
         ),
     )
 

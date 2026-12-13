@@ -105,7 +105,7 @@ def predict_view(request: HttpRequest) -> HttpResponse:
     """Execute live single-sample prediction and return HTMX partial card."""
     dataset = get_active_dataset(request)
     if dataset is None:
-        return HttpResponse('<div class="p-4 text-xs text-rose-400 bg-rose-950/40 rounded-xl border border-rose-900">Aucun jeu de données actif.</div>')
+        return HttpResponse('<div class="p-4 text-xs text-destructive bg-destructive/10 rounded-xl border border-destructive/30">Aucun jeu de données actif.</div>')
 
     try:
         result = predict_from_inputs(dataset, request.POST)
@@ -115,7 +115,7 @@ def predict_view(request: HttpRequest) -> HttpResponse:
             {"prediction_result": result},
         )
     except Exception as exc:
-        return HttpResponse(f'<div class="p-4 text-xs text-rose-400 bg-rose-950/40 rounded-xl border border-rose-900">Erreur lors de la prédiction : {exc}</div>')
+        return HttpResponse(f'<div class="p-4 text-xs text-destructive bg-destructive/10 rounded-xl border border-destructive/30">Erreur lors de la prédiction : {exc}</div>')
 
 
 @require_GET
