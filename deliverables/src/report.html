@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Rapport — Ingestion &amp; Prétraitement · ML Studio</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    color: #1b1714;
+    background: #F7F1E5;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    font-size: 10pt;
+    line-height: 1.45;
+  }
+  .page {
+    width: 210mm; height: 297mm;
+    padding: 16mm 17mm 14mm 23mm;
+    position: relative;
+    page-break-after: always;
+    overflow: hidden;
+    background: #F7F1E5;
+  }
+  .page:last-child { page-break-after: auto; }
+  .page::before {
+    content: ""; position: absolute; top: 0; left: 0; width: 4mm; height: 100%;
+    background: #B8323C;
+  }
+  .runhead {
+    display: flex; justify-content: space-between; align-items: baseline;
+    border-bottom: 0.4pt solid #cdbfa8; padding-bottom: 2.5mm; margin-bottom: 7mm;
+    font-size: 7.5pt; letter-spacing: .12em; text-transform: uppercase; color: #6f665a;
+  }
+  .runhead b { color: #1b1714; font-weight: 600; }
+  h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 600; margin: 0; }
+  h1 { font-size: 30pt; line-height: 1.06; letter-spacing: -.01em; }
+  h2 { font-size: 19pt; line-height: 1.1; margin-bottom: 2mm; }
+  h3 { font-size: 12pt; margin-bottom: 1.5mm; }
+  p { margin: 0 0 2.5mm; }
+  .kicker { font-family: Consolas, monospace; font-size: 7.5pt; letter-spacing: .18em; text-transform: uppercase; color: #B8323C; margin-bottom: 4.5mm; }
+  .lead { font-size: 11.5pt; color: #3c352d; max-width: 150mm; }
+  .muted { color: #6f665a; }
+  .small { font-size: 8pt; }
+  .mono { font-family: Consolas, monospace; }
+  strong { font-weight: 600; }
+
+  /* cover */
+  .cover { padding-top: 24mm; display: flex; flex-direction: column; min-height: 264mm; }
+  .brand { display: flex; align-items: center; gap: 3mm; margin-bottom: 26mm; }
+  .brand .mark { width: 9mm; height: 9mm; background: #B8323C; border-radius: 1.2mm; }
+  .brand .name { font-family: Georgia, serif; font-size: 15pt; font-weight: 600; }
+  .brand .name span { display: block; font-family: Consolas, monospace; font-size: 6.5pt; letter-spacing: .22em; color: #6f665a; text-transform: uppercase; }
+  .cover h1 { font-size: 40pt; margin-bottom: 6mm; }
+  .cover .lead { font-size: 12.5pt; }
+  .who { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm 10mm; margin-top: 14mm; border-top: 0.4pt solid #cdbfa8; padding-top: 6mm; }
+  .who span { display: block; font-family: Consolas, monospace; font-size: 7pt; letter-spacing: .14em; text-transform: uppercase; color: #8a7f70; margin-bottom: 1mm; }
+  .who strong { font-size: 11.5pt; font-weight: 600; }
+  .cover-stats { margin-top: auto; font-family: Consolas, monospace; font-size: 8pt; color: #6f665a; letter-spacing: .06em; }
+  .cover-stats b { color: #B8323C; }
+  .hashbox { margin-top: 4mm; font-family: Consolas, monospace; font-size: 7pt; color: #8a7f70; line-height: 1.7; }
+
+  /* layout helpers */
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; }
+  .three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4mm; }
+  .panel { background: #FFFDF8; border: 0.4pt solid #ddd0ba; border-radius: 1.5mm; padding: 4mm; }
+  .panel h3 { font-size: 10pt; }
+  .panel p { font-size: 8.5pt; margin-bottom: 0; color: #4a4239; }
+  .tag { display: inline-block; font-family: Consolas, monospace; font-size: 6.5pt; letter-spacing: .1em; text-transform: uppercase; color: #B8323C; border: 0.4pt solid #e2b6b9; background: #fbeff0; border-radius: 1mm; padding: .6mm 1.6mm; }
+  .quote { font-family: Georgia, serif; font-size: 15pt; line-height: 1.3; color: #241f1a; border-left: 2.5pt solid #B8323C; padding-left: 6mm; margin: 0 0 6mm; }
+
+  /* flow */
+  .flow { display: flex; align-items: stretch; gap: 0; margin: 5mm 0 6mm; }
+  .flow .node { flex: 1; border: 0.4pt solid #cdbfa8; background: #FFFDF8; padding: 3mm 2.5mm; text-align: center; border-radius: 1.2mm; }
+  .flow .node b { display: block; font-size: 8.5pt; }
+  .flow .node span { display: block; font-family: Consolas, monospace; font-size: 6.5pt; color: #8a7f70; margin-top: .8mm; }
+  .flow .node.mine { border-color: #B8323C; background: #fbeff0; }
+  .flow .node.mine b { color: #9c2831; }
+  .flow .arrow { display: flex; align-items: center; padding: 0 1.6mm; color: #a89a86; font-size: 9pt; }
+
+  /* image */
+  .shot { width: 100%; border: 0.4pt solid #cdbfa8; border-radius: 1.2mm; display: block; }
+  .caption { font-size: 7.5pt; color: #8a7f70; margin-top: 1.5mm; }
+
+  /* table */
+  table { width: 100%; border-collapse: collapse; font-size: 8.2pt; }
+  th { text-align: left; font-family: Consolas, monospace; font-size: 6.6pt; letter-spacing: .1em; text-transform: uppercase; color: #7a6f60; font-weight: 600; border-bottom: 0.7pt solid #b9ab95; padding: 1.6mm 2mm; }
+  td { border-bottom: 0.3pt solid #e2d7c4; padding: 1.5mm 2mm; vertical-align: top; }
+  td.num { text-align: right; font-family: Consolas, monospace; }
+  tr:last-child td { border-bottom: none; }
+
+  /* callout */
+  .callout { background: #1b1714; color: #F2EBDD; border-radius: 1.5mm; padding: 4.5mm 5mm; }
+  .callout .tag { color: #f0b9bc; border-color: #6d3b3f; background: #2a2020; }
+  .callout p { color: #ddd2c2; font-size: 8.8pt; margin: 1.5mm 0 0; }
+  .callout b { color: #fff; }
+  .code { font-family: Consolas, monospace; font-size: 7.6pt; line-height: 1.6; background: #1b1714; color: #e9dfcf; border-radius: 1.2mm; padding: 3.5mm 4mm; white-space: pre; overflow: hidden; }
+  .code .c { color: #9a8f7e; }
+  .code .k { color: #f0a6aa; }
+
+  /* stat grid */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; margin: 4mm 0; }
+  .stat { background: #FFFDF8; border: 0.4pt solid #ddd0ba; border-radius: 1.2mm; padding: 3.2mm; }
+  .stat .n { font-family: Georgia, serif; font-size: 18pt; line-height: 1; color: #B8323C; }
+  .stat .l { font-size: 7.2pt; color: #7a6f60; margin-top: 1.2mm; }
+
+  .formula { font-family: Georgia, serif; font-size: 10.5pt; text-align: center; background: #FFFDF8; border: 0.4pt solid #ddd0ba; border-radius: 1.2mm; padding: 3mm; margin: 3mm 0; }
+
+  ul.tight { margin: 0 0 3mm; padding-left: 4.5mm; }
+  ul.tight li { margin-bottom: 1.3mm; font-size: 8.6pt; }
+  ul.tight li b { font-weight: 600; }
+
+  .foot { position: absolute; left: 23mm; right: 17mm; bottom: 8mm; display: flex; justify-content: space-between; font-family: Consolas, monospace; font-size: 6.5pt; letter-spacing: .08em; color: #9c8f7d; text-transform: uppercase; border-top: 0.3pt solid #ddd0ba; padding-top: 2mm; }
+
+  .checklist { list-style: none; padding: 0; margin: 0; }
+  .checklist li { position: relative; padding-left: 5.5mm; margin-bottom: 1.6mm; font-size: 8.6pt; }
+  .checklist li::before { content: "✓"; position: absolute; left: 0; color: #B8323C; font-weight: 700; }
+
+  /* dense script page */
+  .script table td { padding: 1.05mm 2mm; font-size: 7.9pt; }
+  .script table th { padding: 1.2mm 2mm; }
+  .script .two p { font-size: 8.2pt; line-height: 1.42; margin-bottom: 1.7mm; }
+  .script table td:first-child { white-space: nowrap; }
+  .script h3 { margin-top: 4mm !important; }
+</style>
+</head>
+<body>
+
+<!-- ============================ COVER ============================ -->
+<section class="page cover">
+  <div class="brand">
+    <div class="mark"></div>
+    <div class="name">ML Studio<span>AutoML Platform</span></div>
+  </div>
+
+  <p class="kicker">Projet Master · Contribution individuelle</p>
+  <h1>Ingestion &amp; Prétraitement<br>des données</h1>
+  <p class="lead">Le socle data de ML Studio : lire n'importe quel fichier tabulaire,
+  le profiler, puis produire des matrices d'entraînement propres — sans fuite de données.</p>
+
+  <div class="who">
+    <div><span>Membre</span><strong>Yassir Hannaoui</strong></div>
+    <div><span>Identifiant</span><strong>madmax-5000</strong></div>
+    <div><span>Rôle</span><strong>Membre 2 — Data Engineer</strong></div>
+    <div><span>Date</span><strong>10 décembre 2026</strong></div>
+  </div>
+
+  <div class="hashbox">
+    ad7fa21 · ingestion, profiling et aperçu paginé<br>
+    bd773a8 · pipeline de prétraitement sans fuite, artefacts et contrat de données<br>
+    abe3ebe · application du thème Omakase sur l'ensemble des templates
+  </div>
+
+  <div class="cover-stats"><b>3 commits</b> · 42 fichiers · <b>+4 786 lignes</b> · <b>61 tests</b> · 2 applications Django</div>
+</section>
+
+<!-- ============================ PAGE 2 ============================ -->
+<section class="page">
+  <div class="runhead"><span>ML Studio · Rapport de contribution</span><b>Yassir Hannaoui — madmax-5000</b></div>
+
+  <p class="kicker">01 · Contexte</p>
+  <h2>Un modèle n'est jamais meilleur que ses données</h2>
+  <p class="quote">« Garbage in, garbage out. » Un jeu de données mal lu, mal nettoyé ou mal
+  découpé produit des scores flatteurs et des prédictions fausses en production.</p>
+
+  <div class="flow">
+    <div class="node"><b>Fichier</b><span>CSV · TSV · JSON · XLSX</span></div>
+    <div class="arrow">→</div>
+    <div class="node mine"><b>1. Ingestion</b><span>moi</span></div>
+    <div class="arrow">→</div>
+    <div class="node"><b>2. EDA</b><span>membre 3</span></div>
+    <div class="arrow">→</div>
+    <div class="node mine"><b>3. Prétraitement</b><span>moi</span></div>
+    <div class="arrow">→</div>
+    <div class="node"><b>4. Modélisation</b><span>membre 4</span></div>
+    <div class="arrow">→</div>
+    <div class="node"><b>5. Export</b><span>membre 4</span></div>
+  </div>
+
+  <div class="two">
+    <div>
+      <h3>Mon périmètre</h3>
+      <ul class="tight">
+        <li><b>apps/datasets</b> — import, validation, profiling, aperçu, catalogue de démonstration.</li>
+        <li><b>apps/preprocessing</b> — nettoyage, imputation, outliers, encodage, normalisation, split train/test, sérialisation.</li>
+        <li><b>sample_data</b> — cinq jeux de référence prêts à l'emploi.</li>
+        <li><b>Thème Omakase</b> — jetons de design appliqués à tous les écrans.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Ce que je ne fais pas</h3>
+      <ul class="tight">
+        <li>Les graphiques d'analyse exploratoire (membre 3).</li>
+        <li>L'entraînement, les métriques et le leaderboard (membre 4).</li>
+        <li>L'export PDF et le playground d'inférence (membre 4).</li>
+        <li>L'authentification et les rôles (membre 1).</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:6mm">
+    <span class="tag">Contrat</span>
+    <p style="margin-top:2mm">Le module EDA, le moteur ML et l'inférence ne relisent <b>jamais</b> le fichier source et ne refont <b>jamais</b> le prétraitement.
+    Ils consomment les artefacts produits ici, via une API stable : <span class="mono">load_prepared()</span>, <span class="mono">load_pipeline()</span>, <span class="mono">load_config()</span>.
+    C'est ce qui rend le travail des autres membres possible sans duplication de code.</p>
+  </div>
+
+  <div class="stats" style="margin-top:8mm">
+    <div class="stat"><div class="n">6</div><div class="l">formats de fichiers pris en charge</div></div>
+    <div class="stat"><div class="n">5</div><div class="l">jeux de référence prêts à l'emploi</div></div>
+    <div class="stat"><div class="n">61</div><div class="l">tests de non-régression</div></div>
+    <div class="stat"><div class="n">3</div><div class="l">artefacts réutilisables par l'équipe</div></div>
+  </div>
+
+  <div class="foot"><span>Ingestion &amp; Prétraitement</span><span>2 / 8</span></div>
+</section>
+
+<!-- ============================ PAGE 3 ============================ -->
+<section class="page">
+  <div class="runhead"><span>ML Studio · Rapport de contribution</span><b>Réalisation 01</b></div>
+
+  <p class="kicker">02 · Ingestion</p>
+  <h2>Lire n'importe quel fichier, du premier coup</h2>
+  <p class="lead" style="font-size:10pt">Un étudiant dépose un CSV exporté par Excel en français : encodage <span class="mono">cp1252</span>,
+  séparateur point-virgule, <span class="mono">?</span> pour les valeurs manquantes. L'import doit fonctionner sans réglage.</p>
+
+  <img class="shot" style="height:86mm; object-fit:cover; object-position:top left" src="../screenshots/01_datasets.png" alt="Page d'ingestion avec le jeu Titanic chargé">
+  <p class="caption">Titanic chargé en un clic : 891 lignes, 12 colonnes, 91,9 % de complétude, profil des colonnes et cible suggérée.</p>
+
+  <div class="two" style="margin-top:5mm">
+    <div>
+      <h3>Lecteur universel</h3>
+      <ul class="tight">
+        <li>Six formats : <b>CSV, TSV, TXT, JSON, XLSX, XLS</b>.</li>
+        <li>Encodage deviné : <span class="mono">utf-8-sig → utf-8 → cp1252 → latin-1</span>.</li>
+        <li>Séparateur deviné : <span class="mono">, ; tabulation |</span> via <span class="mono">csv.Sniffer</span>.</li>
+        <li>Import par URL distante, limite de 50 Mo, erreurs explicites en français.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Profil automatique</h3>
+      <ul class="tight">
+        <li>Six types détectés : numérique, catégoriel, texte, booléen, date, vide.</li>
+        <li>Taux de remplissage par colonne, doublons exacts, mémoire réelle.</li>
+        <li>Colonnes identifiantes et constantes signalées et exclues par défaut.</li>
+        <li>Cible suggérée (Survived, MedHouseVal, Price…) et tâche déduite.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 style="margin-top:4mm">Cinq jeux de référence, reproductibles</h3>
+  <table>
+    <tr><th>Jeu</th><th>Dimensions</th><th>Tâche</th><th>Pourquoi ce jeu</th></tr>
+    <tr><td><b>Iris</b></td><td class="num">150 × 5</td><td>Classification</td><td>Référence pédagogique, classes équilibrées.</td></tr>
+    <tr><td><b>Titanic</b></td><td class="num">891 × 12</td><td>Classification</td><td>Valeurs manquantes réelles (8,1 % des cellules), colonnes texte.</td></tr>
+    <tr><td><b>Wine Quality</b></td><td class="num">178 × 14</td><td>Classification</td><td>Multi-classe sur variables chimiques corrélées.</td></tr>
+    <tr><td><b>California Housing</b></td><td class="num">20 640 × 9</td><td>Régression</td><td>Gros volume : valide la fluidité de l'aperçu et du profiling.</td></tr>
+    <tr><td><b>Mall Customers</b></td><td class="num">200 × 5</td><td>Clustering</td><td>Sans cible : valide le mode non supervisé.</td></tr>
+  </table>
+  <p class="small muted" style="margin-top:3mm">Les fichiers de <span class="mono">sample_data/</span> sont copiés dans <span class="mono">MEDIA_ROOT</span> : supprimer un dataset ne touche jamais l'original.</p>
+
+  <div class="foot"><span>Ingestion</span><span>3 / 8</span></div>
+</section>
+
+<!-- ============================ PAGE 4 ============================ -->
+<section class="page">
+  <div class="runhead"><span>ML Studio · Rapport de contribution</span><b>Réalisation 02</b></div>
+
+  <p class="kicker">03 · Prétraitement</p>
+  <h2>Le pipeline est ajusté sur le train, jamais sur le test</h2>
+
+  <div class="two" style="align-items:start">
+    <div>
+      <p>La règle du module tient en une phrase : <b>aucune statistique ne doit voir les données de test</b>.
+      Imputation, encodage, normalisation et bornes IQR sont calculés sur <span class="mono">X_train</span> uniquement,
+      puis appliqués à <span class="mono">X_test</span>. Le découpage a lieu <i>avant</i> tout calcul.</p>
+      <div class="code"><span class="c"># 1. split d'abord</span>
+X_train, X_test, y_train, y_test = train_test_split(...)
+
+<span class="c"># 2. fit sur le train seulement</span>
+X_train = transformer.<span class="k">fit_transform</span>(X_train)
+
+<span class="c"># 3. transform (pas fit) sur le test</span>
+X_test = transformer.<span class="k">transform</span>(X_test)</div>
+      <p class="small muted" style="margin-top:2mm">Cette séparation est vérifiée par un test dédié : deux tailles de test produisent
+      des statistiques de scaler différentes, ce qui prouve que le fit ne voit que le train.</p>
+    </div>
+    <div>
+      <img class="shot" src="../screenshots/02_preprocessing_form.png" alt="Formulaire de prétraitement configuré sur Titanic">
+      <p class="caption">Formulaire pré-rempli : cible Survived, tâche classification, 7 variables retenues sur 12, imputation Moyenne / Mode, StandardScaler, split 80/20 stratifié.</p>
+    </div>
+  </div>
+
+  <h3 style="margin-top:4mm">Les décisions exposées à l'utilisateur</h3>
+  <table>
+    <tr><th>Étape</th><th>Options implémentées</th></tr>
+    <tr><td><b>Doublons</b></td><td>Suppression optionnelle, comptage affiché avant action.</td></tr>
+    <tr><td><b>Colonnes trop incomplètes</b></td><td>Seuil réglable : conserver, ou supprimer au-delà de 20 / 40 / 60 / 80 / 100 % de valeurs manquantes.</td></tr>
+    <tr><td><b>Imputation numérique</b></td><td>Moyenne, médiane, mode, constante, <b>KNNImputer</b> (k borné à 5 selon la taille du train), suppression des lignes incomplètes.</td></tr>
+    <tr><td><b>Imputation catégorielle</b></td><td>Mode ou constante (« Inconnu »), suppression des lignes incomplètes.</td></tr>
+    <tr><td><b>Valeurs aberrantes</b></td><td>IQR × 1,5 (facteur réglable) : écrêtage ou suppression, bornes calculées sur le train.</td></tr>
+    <tr><td><b>Encodage</b></td><td>One-Hot (<span class="mono">handle_unknown="ignore"</span>) ou Ordinal (<span class="mono">unknown_value=-1</span>) : une catégorie inconnue en inférence ne casse rien.</td></tr>
+    <tr><td><b>Normalisation</b></td><td>StandardScaler, MinMaxScaler, RobustScaler, ou aucune (passthrough).</td></tr>
+    <tr><td><b>Découpage</b></td><td>15 / 20 / 25 / 30 %, stratification si les classes le permettent, <span class="mono">random_state=42</span>, avertissements si la stratification est ignorée.</td></tr>
+  </table>
+
+  <div class="two" style="margin-top:4mm">
+    <div class="panel">
+      <span class="tag">Détection de tâche</span>
+      <p style="margin-top:2mm">Cible absente → clustering. Cible booléenne → classification. Cible numérique à 2 à 10 valeurs distinctes → classification (Iris, Wine).
+      Sinon régression. La règle évite de traiter des étiquettes entières comme des prix.</p>
+    </div>
+    <div class="panel">
+      <span class="tag">Sélection assistée</span>
+      <p style="margin-top:2mm">Les colonnes identifiantes, constantes et les catégories à plus de 30 modalités sont exclues par défaut, avec la raison affichée.
+      L'utilisateur peut tout réactiver ; les cas extrêmes produisent une erreur explicite, pas un plantage.</p>
+    </div>
+  </div>
+
+  <div class="foot"><span>Prétraitement</span><span>4 / 8</span></div>
+</section>
+
+<!-- ============================ PAGE 5 ============================ -->
+<section class="page">
+  <div class="runhead"><span>ML Studio · Rapport de contribution</span><b>Réalisation 02 · suite</b></div>
+
+  <p class="kicker">04 · Résultat &amp; contrat</p>
+  <h2>Un pipeline calculé une fois, réutilisé par tous</h2>
+
+  <img class="shot" style="height:72mm; object-fit:cover; object-position:top left" src="../screenshots/04_preprocessing_result.png" alt="Résultat du prétraitement sur Titanic">
+  <p class="caption">Après application : train 712 × 10, test 179 × 10, 7 variables brutes devenues 10 colonnes encodées, répartition des classes 61,62 % / 38,38 %, exports disponibles.</p>
+
+  <div class="stats">
+    <div class="stat"><div class="n">712</div><div class="l">lignes d'entraînement</div></div>
+    <div class="stat"><div class="n">179</div><div class="l">lignes de test</div></div>
+    <div class="stat"><div class="n">7 → 10</div><div class="l">variables brutes → encodées</div></div>
+    <div class="stat"><div class="n">3</div><div class="l">artefacts persistés</div></div>
+  </div>
+
+  <div class="two">
+    <div>
+      <h3>Artefacts sur disque</h3>
+      <div class="code">media/projects/&lt;dataset_id&gt;/
+├── prepared.joblib   <span class="c">198 Ko · matrices + métadonnées</span>
+├── pipeline.joblib   <span class="c">3,6 Ko · ColumnTransformer ajusté</span>
+└── config.json       <span class="c">0,5 Ko · traçabilité des choix</span></div>
+      <p class="small muted" style="margin-top:2mm">Un <span class="mono">post_delete</span> supprime le fichier et le dossier d'artefacts quand un dataset est supprimé.</p>
+    </div>
+    <div>
+      <h3>API exposée aux autres modules</h3>
+      <div class="code"><span class="k">from</span> apps.preprocessing.services \
+    <span class="k">import</span> load_prepared, load_pipeline
+
+prepared = load_prepared(dataset)  <span class="c"># None si absent</span>
+X_train, y_train = prepared.X_train, prepared.y_train
+pipeline = load_pipeline(dataset)</div>
+      <p class="small muted" style="margin-top:2mm">Les deux fonctions sont sûres à appeler à tout moment et renvoient <span class="mono">None</span> tant que le prétraitement n'a pas tourné.</p>
+    </div>
+  </div>
+
+  <h3 style="margin-top:4mm">PreparedData : le contrat de données</h3>
+  <table>
+    <tr><th>Champ</th><th>Contenu</th><th>Consommé par</th></tr>
+    <tr><td class="mono">X_train / X_test</td><td>Matrices numpy transformées, aucune fuite.</td><td>Moteur ML</td></tr>
+    <tr><td class="mono">y_train / y_test</td><td>Cibles alignées, <span class="mono">None</span> en clustering.</td><td>Moteur ML</td></tr>
+    <tr><td class="mono">feature_names</td><td>Noms des colonnes en sortie (one-hot inclus).</td><td>Diagnostics, inférence</td></tr>
+    <tr><td class="mono">class_labels / distribution</td><td>Étiquettes et répartition, pour la stratification et les rapports.</td><td>Moteur ML, PDF</td></tr>
+    <tr><td class="mono">warnings / dropped_*</td><td>Ce qui a été supprimé, et pourquoi.</td><td>Interface, rapport PDF</td></tr>
+    <tr><td class="mono">df_clean</td><td>Données nettoyées structurellement, export CSV.</td><td>Export</td></tr>
+  </table>
+
+  <p class="small muted" style="margin-top:3mm">La session ne garde que l'identifiant et l'état : le reste vit sur disque, un redémarrage ne perd rien.</p>
+
+  <div class="foot"><span>Contrat de données</span><span>5 / 8</span></div>
+</section>
+
+<!-- ============================ PAGE 6 ============================ -->
+<section class="page">
+  <div class="runhead"><span>ML Studio · Rapport de contribution</span><b>Qualité</b></div>
+
+  <p class="kicker">05 · Preuves</p>
+  <h2>61 tests, 9,2 secondes, zéro échec</h2>
+  <p class="lead" style="font-size:10pt">Chaque règle importante est verrouillée par un test : formats exotiques, encodages, fuite de données,
+  artefacts, exports et parcours complet dans l'interface.</p>
+
+  <div class="stats" style="margin-top:5mm">
+    <div class="stat"><div class="n">61</div><div class="l">tests automatisés</div></div>
+    <div class="stat"><div class="n">9,2 s</div><div class="l">durée d'exécution</div></div>
+    <div class="stat"><div class="n">42</div><div class="l">fichiers touchés</div></div>
+    <div class="stat"><div class="n">+4 786</div><div class="l">lignes ajoutées</div></div>
+  </div>
+
+  <table>
+    <tr><th>Suite</th><th>Ce qu'elle protège</th><th>Tests</th></tr>
+    <tr><td><b>Ingestion</b><br><span class="small muted">apps/datasets</span></td><td>CSV point-virgule en cp1252, latin-1, tabulations, JSON imbriqué, Excel, extensions refusées, limite de taille, profilage, pagination, suppression physique du fichier.</td><td class="num">16</td></tr>
+    <tr><td><b>Configuration</b></td><td>Validation de chaque option, valeurs hors bornes, cible absente, aller-retour JSON.</td><td class="num">11</td></tr>
+    <tr><td><b>Moteur</b></td><td>Formes des matrices, expansion one-hot, clustering sans split, stratification, imputation, KNN, statistiques du scaler issues du train seulement.</td><td class="num">12</td></tr>
+    <tr><td><b>Outliers</b></td><td>Bornes IQR stables, écrêtage et suppression sur les deux splits.</td><td class="num">4</td></tr>
+    <tr><td><b>Artefacts</b></td><td>Trois fichiers persistés, relecture, suppression en cascade, export UTF-8 avec BOM.</td><td class="num">6</td></tr>
+    <tr><td><b>Vues</b></td><td>Page vide, pré-remplissage, application, export, reset, parcours clustering complet.</td><td class="num">7</td></tr>
+    <tr><td><b>Sélection &amp; tâche</b></td><td>Exclusion des identifiants et des fortes cardinalités, inférence de tâche.</td><td class="num">5</td></tr>
+  </table>
+
+  <div class="two" style="margin-top:5mm">
+    <div class="callout">
+      <span class="tag">Preuve anti-fuite</span>
+      <p><b>test_scaler_statistics_come_from_the_training_split</b> : avec deux tailles de test différentes,
+      les moyennes du scaler changent. Si le fit voyait tout le dataset, elles seraient identiques.
+      C'est la démonstration exécutable de la règle annoncée dans l'interface.</p>
+    </div>
+    <div class="panel">
+      <span class="tag">Limites assumées</span>
+      <ul class="tight" style="margin-top:2mm; margin-bottom:0">
+        <li>One-hot limité à 30 modalités par défaut : au-delà, la colonne est exclue avec sa raison.</li>
+        <li>L'écrêtage IQR reste un choix statistique : l'utilisateur peut le désactiver.</li>
+        <li>Les fichiers <span class="mono">.xls</span> anciens exigent <span class="mono">xlrd</span>, déjà dans les dépendances.</li>
+        <li>Un seul dataset actif par session, par conception.</li>
+      </ul>
+    </div>
+  </div>
+
+  <p class="small muted" style="margin-top:4mm">Commande de vérification : <span class="mono">python manage.py test apps.datasets apps.preprocessing -v 2</span></p>
+
+  <h3 style="margin-top:8mm">Trois commits, trois étapes</h3>
+  <table style="margin-top:2mm">
+    <tr><th>Commit</th><th>Contenu</th><th>Portée</th></tr>
+    <tr><td class="mono">ad7fa21</td><td>Ingestion, lecteur universel, profiling, aperçu paginé, cinq datasets.</td><td>1 867 lignes</td></tr>
+    <tr><td class="mono">bd773a8</td><td>Pipeline sans fuite, configuration typée, artefacts, 61 tests, interface.</td><td>2 654 lignes</td></tr>
+    <tr><td class="mono">abe3ebe</td><td>Thème Omakase appliqué à l'ensemble des templates du studio.</td><td>265 lignes</td></tr>
+  </table>
+
+  <div class="foot"><span>Qualité &amp; preuves</span><span>6 / 8</span></div>
+</section>
+
+<!-- ============================ PAGE 7 ============================ -->
+<section class="page">
+  <div class="runhead"><span>ML Studio · Rapport de contribution</span><b>Exploitation</b></div>
+
+  <p class="kicker">06 · Mise en route</p>
+  <h2>Lancer et tester le projet</h2>
+
+  <div class="two" style="align-items:start">
+    <div>
+      <h3>Installation</h3>
+      <div class="code">python -m venv .venv
+.\.venv\Scripts\activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver 127.0.0.1:8000</div>
+      <p class="small muted" style="margin-top:2mm">Si le port 8000 est bloqué par le pare-feu, utiliser 8001. Aucun Node.js n'est nécessaire :
+      Tailwind, HTMX, Alpine et Plotly sont servis depuis <span class="mono">static/</span>.</p>
+    </div>
+    <div>
+      <h3>Vérification</h3>
+      <div class="code">python manage.py check
+python manage.py test apps.datasets apps.preprocessing -v 2
+<span class="c"># Found 61 test(s) · OK</span></div>
+      <p class="small muted" style="margin-top:2mm">Les tests créent leur propre base : aucune donnée locale n'est modifiée.
+      Un échec indique un problème d'environnement (version de pandas ou de scikit-learn), pas un test instable.</p>
+    </div>
+  </div>
+
+  <h3 style="margin-top:4mm">Parcours de démonstration (3 minutes)</h3>
+  <ol class="tight" style="padding-left:5mm">
+    <li>Se connecter, ouvrir <span class="mono">/datasets/</span> et charger <b>Titanic</b>.</li>
+    <li>Vérifier le profil : 891 lignes, 8,1 % de cellules vides, Cabin à 77,1 %, cible suggérée Survived.</li>
+    <li>Changer la pagination (10 / 25 / 50 / 100) : l'aperçu se met à jour sans rechargement (HTMX).</li>
+    <li>Ouvrir <span class="mono">/preprocessing/</span> : cible et features déjà proposées.</li>
+    <li>Appliquer : lire train 712, test 179, 7 variables devenues 10 colonnes.</li>
+    <li>Télécharger le CSV nettoyé et <span class="mono">pipeline.joblib</span>, puis passer à la modélisation.</li>
+  </ol>
+
+  <div class="two" style="margin-top:5mm">
+    <div>
+      <h3>Ce que j'ai appris</h3>
+      <ul class="tight">
+        <li>Robustesse des formats réels : encodages français, séparateurs, dates, JSON imbriqué.</li>
+        <li>Rigueur méthodologique : la fuite de données est un bug silencieux, invisible dans les scores.</li>
+        <li>Conception d'un contrat d'interface entre quatre développeurs.</li>
+        <li>Tests orientés comportement : vérifier le résultat utilisateur, pas l'implémentation.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Difficultés &amp; suite</h3>
+      <ul class="tight">
+        <li>Stratification impossible sur des classes à un seul exemplaire : dégradation contrôlée avec avertissement.</li>
+        <li>Compromis performance / fonctionnalités sur les gros fichiers : cache mémoire et profil rapide.</li>
+        <li>Suite possible : détection de dates et de colonnes jointes, ré-échantillonnage, profiling incrémental.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:6mm">
+    <span class="tag">Questions probables</span>
+    <p style="margin-top:2mm"><b>« Pourquoi ne pas imputer tout le dataset d'un coup ? »</b> Parce que les statistiques du test fuiteraient dans l'entraînement et gonfleraient les scores.
+    <b>« Que se passe-t-il si une catégorie inconnue arrive en production ? »</b> One-Hot l'ignore, Ordinal renvoie −1 : le pipeline ne casse pas.
+    <b>« Et si le fichier est trop gros ? »</b> Limite à 50 Mo, profil calculé une fois et mis en cache, aperçu paginé sans recalcul.</p>
+  </div>
+
+  <div class="foot"><span>Mise en route</span><span>7 / 8</span></div>
+</section>
+
+<!-- ============================ PAGE 8 ============================ -->
+<section class="page script">
+  <div class="runhead"><span>ML Studio · Rapport de contribution</span><b>Annexe</b></div>
+
+  <p class="kicker">Annexe · Script de présentation</p>
+  <h2>Cinq minutes, dix slides</h2>
+  <p class="lead" style="font-size:9.5pt">Chronométrage indicatif. Le script est volontairement court : une idée par slide, une phrase de transition.</p>
+
+  <table style="margin-top:4mm">
+    <tr><th>Slide</th><th>Durée</th><th>Message</th><th>Transition</th></tr>
+    <tr><td><b>1 · Titre</b></td><td class="num">10 s</td><td>Je présente la couche data de ML Studio.</td><td>« Pourquoi cette couche est critique ? »</td></tr>
+    <tr><td><b>2 · Thèse</b></td><td class="num">20 s</td><td>Un modèle n'est jamais meilleur que ses données.</td><td>« Voici comment j'ai rendu l'import fiable. »</td></tr>
+    <tr><td><b>3 · Ingestion</b></td><td class="num">45 s</td><td>Six formats, encodage et séparateur devinés, aucun réglage.</td><td>« Et le fichier est profité immédiatement. »</td></tr>
+    <tr><td><b>4 · Profilage</b></td><td class="num">30 s</td><td>3 colonnes sur 12 portent 8,1 % de trous. La décision est explicite.</td><td>« Reste à préparer les données pour les modèles. »</td></tr>
+    <tr><td><b>5 · Anti-fuite</b></td><td class="num">50 s</td><td>Fit sur le train, transform sur le test. La règle est testée.</td><td>« Concrètement, voilà ce que produit ce pipeline. »</td></tr>
+    <tr><td><b>6 · Résultat</b></td><td class="num">35 s</td><td>712 / 179 lignes, 7 → 10 variables, trois artefacts.</td><td>« Ces artefacts sont le contrat avec les autres modules. »</td></tr>
+    <tr><td><b>7 · Contrat</b></td><td class="num">30 s</td><td>Les autres membres consomment l'API sans refaire le travail.</td><td>« Et la qualité est vérifiée automatiquement. »</td></tr>
+    <tr><td><b>8 · Tests</b></td><td class="num">40 s</td><td>61 tests, 9,2 s, cas limites couverts.</td><td>« Bilan de ma contribution. »</td></tr>
+    <tr><td><b>9 · Bilan</b></td><td class="num">25 s</td><td>Trois acquis, deux limites assumées.</td><td>« Merci, je réponds à vos questions. »</td></tr>
+    <tr><td><b>10 · Annexe</b></td><td class="num">—</td><td>Commandes et parcours de démo, gardés pour les questions.</td><td>—</td></tr>
+  </table>
+  <p class="small muted" style="margin-top:2mm">Total des neuf slides parlées : 4 min 45. La dixième reste en réserve.</p>
+
+  <h3 style="margin-top:5mm">Phrases à dire, slide par slide</h3>
+  <div class="two">
+    <div>
+      <p><b>1.</b> « Je suis Yassir Hannaoui, membre 2. J'ai construit l'ingestion et le prétraitement : la couche qui alimente tous les modèles de la plateforme. »</p>
+      <p><b>2.</b> « ML Studio reçoit des fichiers très différents. Un CSV mal lu, et toutes les métriques qui suivent sont fausses. Mon périmètre s'arrête à des matrices propres, prêtes à entraîner. »</p>
+      <p><b>3.</b> « L'utilisateur dépose son fichier. Je devine l'encodage et le séparateur, je type les colonnes, je calcule la complétude et les doublons. Titanic, c'est 891 lignes et 91,9 % de complétude. »</p>
+      <p><b>4.</b> « Le profil montre que trois colonnes portent les 8,1 % de cellules vides : Cabin à 77 %, Age à 20 %, Embarked à 0,2 %. Je peux donc décider : Cabin est écartée, Age imputée, Embarked imputée par le mode. »</p>
+      <p><b>5.</b> « La règle du module : le découpage train/test arrive avant tout calcul. Imputation, encodage, normalisation et bornes IQR sont ajustés sur le train seulement. Un test vérifie que deux tailles de test produisent des statistiques différentes : si je fittais sur tout, elles seraient identiques. »</p>
+    </div>
+    <div>
+      <p><b>6.</b> « Sur Titanic : 712 lignes d'entraînement, 179 de test, et 7 variables brutes qui deviennent 10 colonnes encodées. Trois fichiers sont écrits : les matrices, le pipeline ajusté et la configuration. »</p>
+      <p><b>7.</b> « Le moteur ML et l'export n'ont jamais à relire le CSV ni à refitter le pipeline. Ils appellent trois fonctions et récupèrent les artefacts. C'est ce qui nous a permis de travailler en parallèle sans casser le travail des autres. »</p>
+      <p><b>8.</b> « 61 tests passent en 9 secondes. Leurs noms disent ce qu'ils protègent : un CSV cp1252, un JSON imbriqué, une catégorie inconnue en inférence, les statistiques du scaler. »</p>
+      <p><b>9.</b> « Ce que je retiens : la qualité des données est un problème d'ingénierie, pas une étape optionnelle. Merci. »</p>
+      <p><b>10.</b> (Si question technique) « Je peux montrer les commandes et le parcours de démonstration, tout est sur cette slide. »</p>
+    </div>
+  </div>
+
+  <div class="foot"><span>Annexe · script</span><span>8 / 8</span></div>
+</section>
+
+</body>
+</html>

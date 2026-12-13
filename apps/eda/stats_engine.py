@@ -124,7 +124,8 @@ def normality_test(values: pd.Series) -> dict[str, Any] | None:
 
 def numeric_stats(series: pd.Series) -> dict[str, Any]:
     """Central tendency, dispersion, shape and IQR outliers of a numeric column."""
-    clean = series.dropna().astype(float)
+    clean = pd.to_numeric(series, errors="coerce")
+    clean = clean[np.isfinite(clean)]
     if clean.empty:
         return {"empty": True}
 

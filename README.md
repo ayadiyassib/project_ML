@@ -37,16 +37,42 @@ pip install -r requirements.txt
 python manage.py migrate
 ```
 
-### 5. (Optionnel) Créer le compte administrateur
+### 5. Créer le compte administrateur (obligatoire)
 ```bash
 python manage.py createsuperuser
-# Ou utiliser le compte par défaut déjà configuré si présent : admin / 123456
 ```
+> Aucun compte ni mot de passe par défaut n'est livré avec le projet : créez le vôtre.
 
 ### 6. Lancer le serveur local
 ```bash
 python manage.py runserver
 ```
+
+Pour un déploiement (ou simplement tester la configuration de production), utilisez
+les variables d'environnement suivantes — jamais de secret dans le code :
+
+```bash
+# Linux / macOS
+export DJANGO_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(50))')"
+export DJANGO_DEBUG=0
+export DJANGO_ALLOWED_HOSTS="ml-studio.example.com"
+python manage.py migrate
+python manage.py runserver  # ou gunicorn/uvicorn derrière un reverse proxy HTTPS
+```
+
+```powershell
+# Windows PowerShell
+$env:DJANGO_SECRET_KEY = -join ((48..57)+(65..90)+(97..122) | Get-Random -Count 50 | % {[char]$_})
+$env:DJANGO_DEBUG = "0"
+$env:DJANGO_ALLOWED_HOSTS = "ml-studio.example.com"
+python manage.py migrate
+python manage.py runserver
+```
+
+> **Sécurité :** `DEBUG=False` exige `DJANGO_SECRET_KEY` (sinon `ImproperlyConfigured`).
+> Hors DEBUG, HTTPS, HSTS, cookies sécurisés et redirection SSL sont activés
+> automatiquement. Toutes les routes de l'espace de travail sont privées :
+> seuls `/`, `/auth/`, `/docs/`, `/admin/` et `/static/` sont publics.
 
 > **Note Windows :** Si le port 8000 est bloqué par le pare-feu, utilisez un port alternatif :
 > ```powershell
@@ -64,11 +90,11 @@ python manage.py runserver
 | **Ingestion de données** | [http://127.0.0.1:8000/datasets/](http://127.0.0.1:8000/datasets/) |
 | **Analyse Exploratoire (EDA)** | [http://127.0.0.1:8000/eda/](http://127.0.0.1:8000/eda/) |
 | **Prétraitement** | [http://127.0.0.1:8000/preprocessing/](http://127.0.0.1:8000/preprocessing/) |
-| **Moteur ML — Entraînement & Évaluation** | [http://127.0.0.1:8000/ml_engine/](http://127.0.0.1:8000/ml_engine/) |
-| **Visualisations Diagnostiques** | [http://127.0.0.1:8000/model_viz/](http://127.0.0.1:8000/model_viz/) |
-| **Export & Inférence en direct** | [http://127.0.0.1:8000/export_inference/](http://127.0.0.1:8000/export_inference/) |
+| **Moteur ML — Entraînement & Évaluation** | [http://127.0.0.1:8000/models/](http://127.0.0.1:8000/models/) |
+| **Visualisations Diagnostiques** | [http://127.0.0.1:8000/diagnostics/](http://127.0.0.1:8000/diagnostics/) |
+| **Export & Inférence en direct** | [http://127.0.0.1:8000/export/](http://127.0.0.1:8000/export/) |
 | **Centre Pédagogique & KaTeX** | [http://127.0.0.1:8000/docs/](http://127.0.0.1:8000/docs/) |
-| **Panneau d'Administration Django** | [http://127.0.0.1:8000/admin/](http://127.0.0.1:8000/admin/) *(admin / 123456)* |
+| **Panneau d'Administration Django** | [http://127.0.0.1:8000/admin/](http://127.0.0.1:8000/admin/) *(compte créé via `createsuperuser`)* |
 
 ---
 
@@ -98,6 +124,29 @@ from apps.datasets.state import get_active_dataset
 dataset = get_active_dataset(request)          # Dataset | None
 frame   = apps.datasets.services.load_dataframe(dataset)  # DataFrame brut (copie)
 ```
+
+#### Sources de données prises en charge
+
+| Source | Formats | Détails |
+| --- | --- | --- |
+| Upload local | `.csv`, `.tsv`, `.txt`, `.json`, `.xlsx`, `.xls` | 50 Mo maximum, séparateur et encodage (UTF-8, cp1252, latin-1) détectés automatiquement. |
+| Jeux de démonstration | Iris, Titanic, Housing, Wine, clients | Copiés par compte : chaque utilisateur possède ses propres fichiers et artefacts. |
+| Lien direct (URL) | `.csv`, `.tsv`, `.json`, `.xlsx` | `http`/`https` uniquement, fichier public, 50 Mo maximum. Les hôtes locaux/privés (`127.0.0.1`, `192.168.x`, `169.254.169.254`…), les redirections vers le réseau interne et les URL contenant des identifiants sont refusés (protection SSRF). Une adresse de page GitHub (`…/blob/…`) est convertie automatiquement en lien brut ; une réponse HTML est refusée avec un message explicite. |
+
+Contrôles structurels appliqués à l'import : fichier vide, CSV mal formé
+(guillemets non fermés), séparateur non détecté, en-têtes vides ou dupliqués,
+au-delà de **500 colonnes**, **1 000 000 lignes** ou **1,5 Go** estimés en
+mémoire. Les colonnes d'index anonymes (`Unnamed: 0`) sont retirées.
+
+Maintenance des fichiers :
+
+```bash
+python manage.py prune_artifacts --dry-run   # liste les orphelins
+python manage.py prune_artifacts            # supprime dossiers et lignes orphelines
+```
+
+La suppression d'un dataset efface automatiquement son fichier, son dossier
+`media/projects/<id>/` **et** ses lignes `TrainedModel`.
 
 La session ne contient que l'identifiant :
 
@@ -135,7 +184,7 @@ y_train, y_test = prepared.y_train, prepared.y_test   # pandas Series (None en c
 `categorical_features`, `task_type`, `target`, `class_labels`, `class_distribution`,
 `warnings`, `dropped_columns`, `dropped_rows`, `df_clean` et `to_summary()`.
 
-> ⚠️ **Pas de fuite de données** : imputation, encodage, normalisation et bornes IQR sont ajustés sur `X_train` uniquement, puis appliqués à `X_test`. Le découpage train/test a lieu **avant** tout calcul statistique. Toute réutilisation doit passer par `pipeline.transform(...)`, jamais par un `fit` sur les données de test.
+> ⚠️ **Pas de fuite de données** : imputation, encodage, normalisation et bornes IQR sont ajustés sur `X_train` uniquement, puis appliqués à `X_test`. Le découpage train/test a lieu **avant** tout calcul statistique. C'est également vrai pour la suppression des colonnes : le seuil de valeurs manquantes est mesuré **sur le train**, puis la même liste de colonnes est retirée du test (`dropped_columns` le documente). Toute réutilisation doit passer par `pipeline.transform(...)`, jamais par un `fit` sur les données de test.
 
 ### 3. Entraînement et inférence
 
@@ -209,10 +258,10 @@ predictions = pipeline.predict(new_data)
 
 | Action | URL |
 | --- | --- |
-| Page principale Export & Inférence | `GET  /export_inference/` |
-| Télécharger le modèle `.joblib` | `GET  /export_inference/download/model/` |
-| Télécharger les prédictions `.csv` | `GET  /export_inference/download/predictions/` |
-| Télécharger le rapport PDF | `GET  /export_inference/download/pdf/` |
-| Prédiction en direct (HTMX / JSON) | `POST /export_inference/predict/` |
+| Page principale Export & Inférence | `GET  /export/` |
+| Télécharger le modèle `.joblib` | `GET  /export/download/model/` |
+| Télécharger les prédictions `.csv` | `GET  /export/download/predictions/` |
+| Télécharger le rapport PDF | `GET  /export/download/pdf/` |
+| Prédiction en direct (HTMX / JSON) | `POST /export/predict/` |
 
 ---

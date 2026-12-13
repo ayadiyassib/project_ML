@@ -20,15 +20,17 @@ from __future__ import annotations
 
 import csv
 import io
+import ipaddress
 import json
 import math
 import re
+import socket
 from datetime import datetime
 from pathlib import Path
 from typing import Any, BinaryIO, Iterable, Sequence
 from urllib.error import URLError
 from urllib.parse import urlparse
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 import pandas as pd
 from django.conf import settings
@@ -39,6 +41,12 @@ from apps.datasets.cache import get_dataframe, invalidate
 from apps.datasets.models import Dataset, human_size
 
 MAX_UPLOAD_BYTES = getattr(settings, "DATA_UPLOAD_MAX_MEMORY_SIZE", 50 * 1024 * 1024)
+
+# Structural guards: a tabular file that exceeds them is refused with a clear
+# message instead of exhausting the worker's memory while profiling it.
+MAX_ROWS = 1_000_000
+MAX_COLUMNS = 500
+MAX_MEMORY_BYTES = 1500 * 1024 * 1024  # 1.5 Go once loaded in pandas
 MAX_PREVIEW_PAGE_SIZE = 100
 DEFAULT_PREVIEW_PAGE_SIZE = 25
 SAMPLE_DIR = Path(settings.BASE_DIR) / "sample_data"
@@ -191,7 +199,19 @@ def _read_delimited(path: Path) -> pd.DataFrame:
     raw = path.read_bytes()[: 512 * 1024]
     encoding = _detect_encoding(raw)
     text_sample = raw.decode(encoding, errors="replace")
+    # Work on complete lines only: a sample cut in the middle of a quoted field
+    # would make the quote-balance check below meaningless.
+    if path.stat().st_size > len(raw) and "\n" in text_sample:
+        text_sample = text_sample.rsplit("\n", 1)[0]
     separator = "\t" if path.suffix.lower() == ".tsv" else _sniff_delimiter(text_sample)
+
+    # Cheap structural control: an odd number of double quotes almost always
+    # means a truncated/corrupted export, which pandas would happily read as
+    # one giant column.
+    if text_sample.count('"') % 2:
+        raise DatasetError(
+            "Fichier CSV mal formé : guillemets non fermés. Vérifiez l'export source."
+        )
 
     try:
         frame = pd.read_csv(
@@ -207,6 +227,17 @@ def _read_delimited(path: Path) -> pd.DataFrame:
 
     if frame.empty:
         raise DatasetError("Le fichier ne contient aucune ligne de données.")
+
+    # A single-column result on a file that clearly uses a separator means the
+    # delimiter detection failed: tell the user instead of importing nonsense.
+    if frame.shape[1] == 1 and path.suffix.lower() != ".tsv":
+        header = text_sample.splitlines()[0] if text_sample.strip() else ""
+        present = [delimiter for delimiter in _DELIMITERS if delimiter in header]
+        if present:
+            raise DatasetError(
+                "Séparateur de colonnes non détecté (candidats : "
+                f"{', '.join(present)}). Réexportez le fichier en CSV standard."
+            )
     return frame
 
 
@@ -264,6 +295,55 @@ def _read_excel(path: Path) -> pd.DataFrame:
     return frame
 
 
+def _normalise_columns(frame: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
+    """Strip column names and drop the unnamed index columns pandas creates.
+
+    Returns the cleaned frame and the list of columns that were dropped so the
+    caller can mention it in a message.
+    """
+    frame = frame.copy()
+    frame.columns = [str(column).strip() for column in frame.columns]
+
+    anonymised = [
+        column
+        for column in frame.columns
+        if not column
+        or column == "nan"
+        or column.startswith("Unnamed:")
+    ]
+    if anonymised:
+        frame = frame.drop(columns=anonymised)
+
+    duplicates = sorted({column for column in frame.columns if list(frame.columns).count(column) > 1})
+    if duplicates:
+        raise DatasetError(
+            "Colonnes en double après nettoyage des en-têtes : "
+            f"{', '.join(duplicates)}. Renommez-les dans le fichier source."
+        )
+    return frame, anonymised
+
+
+def _validate_frame_shape(frame: pd.DataFrame) -> None:
+    """Refuse files that are too wide, too long or too heavy to process."""
+    rows, columns = frame.shape
+    if columns < 1:
+        raise DatasetError("Le fichier ne contient aucune colonne exploitable.")
+    if columns > MAX_COLUMNS:
+        raise DatasetError(
+            f"Trop de colonnes ({columns}). Limite : {MAX_COLUMNS}."
+        )
+    if rows > MAX_ROWS:
+        raise DatasetError(
+            f"Trop de lignes ({rows:,}). Limite : {MAX_ROWS:,}."
+        )
+    estimated = int(frame.memory_usage(deep=False).sum())
+    if estimated > MAX_MEMORY_BYTES:
+        raise DatasetError(
+            f"Le jeu de données est trop volumineux en mémoire ({human_size(estimated)}). "
+            f"Limite : {human_size(MAX_MEMORY_BYTES)}."
+        )
+
+
 def read_tabular(path: str | Path) -> pd.DataFrame:
     """Dispatch to the right reader based on the file extension."""
     file_path = Path(path)
@@ -286,24 +366,142 @@ def read_tabular(path: str | Path) -> pd.DataFrame:
     else:
         frame = _read_delimited(file_path)
 
-    frame.columns = [str(column).strip() for column in frame.columns]
+    frame, _ = _normalise_columns(frame)
+    _validate_frame_shape(frame)
     return frame
 
 
-def read_from_url(url: str) -> tuple[bytes, str]:
-    """Download a remote file. Returns ``(content, filename)``."""
+_NAT64_WELL_KNOWN = ipaddress.ip_network("64:ff9b::/96")
+
+
+def _embedded_ipv4(address: ipaddress.IPv6Address) -> ipaddress.IPv4Address | None:
+    """Return the IPv4 address carried by an IPv6 wrapper, if any.
+
+    Hosts behind a NAT64 gateway resolve public names to ``64:ff9b::/96``
+    addresses.  Python's :mod:`ipaddress` reports that block as *reserved*, so
+    a naive SSRF check rejects perfectly public hosts (``github.com`` on some
+    Windows/ISP DNS setups).  Such addresses are IPv4 in disguise: the check
+    must be applied to the embedded IPv4, not to the wrapper.
+    """
+    if address.ipv4_mapped is not None:
+        return address.ipv4_mapped
+    if address in _NAT64_WELL_KNOWN:
+        return ipaddress.IPv4Address(int(address) & 0xFFFFFFFF)
+    return None
+
+
+def _is_public_ip(raw_ip: str) -> bool:
+    """Return ``True`` for a globally routable address (SSRF guard)."""
+    try:
+        address = ipaddress.ip_address(raw_ip)
+    except ValueError:
+        return False
+
+    if isinstance(address, ipaddress.IPv6Address):
+        embedded = _embedded_ipv4(address)
+        if embedded is not None:
+            # A local-use NAT64 prefix (64:ff9b:1::/48) is not global: only the
+            # embedded IPv4 decides, and the wrapper is otherwise refused.
+            return _is_public_ip(str(embedded))
+
+    return not (
+        address.is_private
+        or address.is_loopback
+        or address.is_link_local
+        or address.is_multicast
+        or address.is_reserved
+        or address.is_unspecified
+    )
+
+
+def _normalise_remote_url(url: str) -> str:
+    """Rewrite a GitHub *page* URL to its raw file counterpart.
+
+    Pasting the address bar of a GitHub file yields
+    ``github.com/<owner>/<repo>/blob/<ref>/<path>``, an HTML page.  The raw
+    domain serves the actual bytes, so the user does not have to click "Raw"
+    and copy the link themselves.
+    """
+    parsed = urlparse(url)
+    if parsed.hostname not in ("github.com", "www.github.com"):
+        return url
+    parts = [part for part in parsed.path.split("/") if part]
+    if len(parts) < 5 or parts[2] not in ("blob", "raw", "blame"):
+        return url
+    owner, repo, _mode, ref, *rest = parts
+    return f"https://raw.githubusercontent.com/{owner}/{repo}/{ref}/{'/'.join(rest)}"
+
+
+def _ensure_public_url(url: str) -> str:
+    """Validate scheme and host, refusing local/private destinations."""
     parsed = urlparse(url)
     if parsed.scheme not in ("http", "https"):
         raise DatasetError("L'URL doit commencer par http:// ou https://.")
+    if parsed.username or parsed.password:
+        raise DatasetError("Les URL contenant des identifiants ne sont pas autorisées.")
+    hostname = parsed.hostname
+    if not hostname:
+        raise DatasetError("L'URL ne contient pas de nom d'hôte valide.")
+
+    # Literal IP: check it directly, without any DNS lookup.
+    try:
+        ipaddress.ip_address(hostname)
+    except ValueError:
+        pass
+    else:
+        if not _is_public_ip(hostname):
+            raise DatasetError("Les adresses locales ou privées ne sont pas autorisées.")
+        return url
+
+    try:
+        addresses = {
+            info[4][0]
+            for info in socket.getaddrinfo(hostname, None, proto=socket.IPPROTO_TCP)
+        }
+    except (socket.gaierror, OSError) as exc:
+        raise DatasetError("Hôte distant introuvable.") from exc
+    if not addresses:
+        raise DatasetError("Hôte distant introuvable.")
+    if any(not _is_public_ip(address) for address in addresses):
+        raise DatasetError("Les adresses locales ou privées ne sont pas autorisées.")
+    return url
+
+
+class _SafeRedirectHandler(HTTPRedirectHandler):
+    """Revalidate every redirect target so a public URL cannot bounce to localhost."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: N802
+        _ensure_public_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def read_from_url(url: str) -> tuple[bytes, str]:
+    """Download a remote file. Returns ``(content, filename)``.
+
+    Protections: http/https only, no credentials, no private/loopback target
+    (including after redirects), 20 s timeout and a hard size limit.  A GitHub
+    ``/blob/`` page URL is rewritten to the raw file first, and an HTML answer
+    is refused with an explicit message instead of being parsed as CSV.
+    """
+    url = _normalise_remote_url(url)
+    _ensure_public_url(url)
+    parsed = urlparse(url)
 
     request = Request(url, headers={"User-Agent": "ML-Studio/1.0 (+Django)"})
+    opener = build_opener(_SafeRedirectHandler())
     try:
-        with urlopen(request, timeout=20) as response:  # noqa: S310 - scheme checked above
+        with opener.open(request, timeout=20) as response:  # noqa: S310 - scheme checked above
             declared = response.headers.get("Content-Length")
-            if declared and int(declared) > MAX_UPLOAD_BYTES:
-                raise DatasetError(
-                    f"Fichier distant trop volumineux (max {human_size(MAX_UPLOAD_BYTES)})."
-                )
+            if declared:
+                try:
+                    declared_bytes = int(declared)
+                except (TypeError, ValueError):
+                    declared_bytes = 0
+                if declared_bytes > MAX_UPLOAD_BYTES:
+                    raise DatasetError(
+                        f"Fichier distant trop volumineux (max {human_size(MAX_UPLOAD_BYTES)})."
+                    )
+            is_html = response.headers.get_content_type() == "text/html"
             content = response.read(MAX_UPLOAD_BYTES + 1)
     except DatasetError:
         raise
@@ -312,6 +510,13 @@ def read_from_url(url: str) -> tuple[bytes, str]:
 
     if len(content) > MAX_UPLOAD_BYTES:
         raise DatasetError(f"Fichier distant trop volumineux (max {human_size(MAX_UPLOAD_BYTES)}).")
+
+    if is_html or content.lstrip()[:512].lower().startswith((b"<!doctype", b"<html")):
+        raise DatasetError(
+            "L'URL renvoie une page web (HTML), pas un fichier de données. "
+            "Ouvrez le fichier puis utilisez le bouton « Raw » / « Télécharger le brut » "
+            "et copiez cette adresse-là."
+        )
 
     filename = Path(parsed.path).name or "jeu_de_donnees.csv"
     if Path(filename).suffix.lower() not in SUPPORTED_EXTENSIONS:
@@ -418,8 +623,13 @@ def create_dataset_from_url(url: str, user: Any = None) -> Dataset:
     )
 
 
-def create_dataset_from_sample(slug: str) -> Dataset:
-    """Copy a bundled sample into ``MEDIA_ROOT`` (reused if already imported)."""
+def create_dataset_from_sample(slug: str, user: Any = None) -> Dataset:
+    """Copy a bundled sample into ``MEDIA_ROOT``.
+
+    Each account receives its own copy (own row, own file, own artefact
+    directory) so models, leaderboards and exports are never shared between
+    users through the demonstration datasets.
+    """
     sample = next((item for item in SAMPLE_DATASETS if item["slug"] == slug), None)
     if sample is None:
         raise DatasetError(f"Jeu de démonstration inconnu : {slug}.")
@@ -429,7 +639,9 @@ def create_dataset_from_sample(slug: str) -> Dataset:
         raise DatasetError(f"Le fichier de démonstration {sample['filename']} est absent.")
 
     existing = Dataset.objects.filter(
-        source=Dataset.Source.SAMPLE, original_filename=sample["filename"]
+        source=Dataset.Source.SAMPLE,
+        original_filename=sample["filename"],
+        user=user,
     ).first()
     if existing is not None:
         if existing.task_hint != sample["task"]:
@@ -446,6 +658,7 @@ def create_dataset_from_sample(slug: str) -> Dataset:
             name=sample["title"],
             size_bytes=path.stat().st_size,
             task_hint=sample["task"],
+            user=user,
         )
 
 

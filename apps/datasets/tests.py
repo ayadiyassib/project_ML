@@ -8,6 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pandas as pd
+from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
 
 from apps.datasets import services
@@ -108,6 +109,110 @@ class DatasetTestCase(TestCase):
         self.assertEqual(first.pk, second.pk)
         self.assertEqual(Dataset.objects.count(), 1)
 
+    def test_sample_is_copied_and_isolated_per_user(self) -> None:
+        """Two members get two independent rows and two independent files."""
+        alice = User.objects.create_user("alice", password="alice-pass-123")
+        bob = User.objects.create_user("bob", password="bob-pass-123")
+
+        iris_alice = services.create_dataset_from_sample("iris", user=alice)
+        iris_bob = services.create_dataset_from_sample("iris", user=bob)
+
+        self.assertNotEqual(iris_alice.pk, iris_bob.pk)
+        self.assertEqual(iris_alice.user, alice)
+        self.assertEqual(iris_bob.user, bob)
+        self.assertNotEqual(iris_alice.file.name, iris_bob.file.name)
+
+        alice_path = Path(iris_alice.file.path)
+        bob_path = Path(iris_bob.file.path)
+        iris_alice.delete()
+        self.assertFalse(alice_path.exists())
+        self.assertTrue(bob_path.exists())
+
+    # -- remote import security ------------------------------------------
+    def test_url_import_rejects_local_and_private_targets(self) -> None:
+        blocked = [
+            "http://127.0.0.1/data.csv",
+            "http://localhost/data.csv",
+            "http://192.168.1.10/data.csv",
+            "http://10.0.0.5/data.csv",
+            "http://169.254.169.254/latest/meta-data/",
+            "file:///etc/passwd",
+            "ftp://example.com/data.csv",
+        ]
+        for url in blocked:
+            with self.subTest(url=url):
+                with self.assertRaises(services.DatasetError):
+                    services.read_from_url(url)
+
+    def test_url_import_rejects_embedded_credentials(self) -> None:
+        with self.assertRaises(services.DatasetError):
+            services.read_from_url("http://user:secret@example.com/data.csv")
+
+    def test_public_ipv6_wrappers_are_not_mistaken_for_private_hosts(self) -> None:
+        """NAT64 / IPv4-mapped addresses carry a public IPv4: accept them.
+
+        Some DNS setups resolve ``github.com`` to ``64:ff9b::…``; Python flags
+        that block as *reserved*, which used to block every remote import.
+        """
+        self.assertTrue(services._is_public_ip("140.82.121.4"))
+        self.assertTrue(services._is_public_ip("64:ff9b::8c52:7904"))
+        self.assertTrue(services._is_public_ip("::ffff:140.82.121.4"))
+        for blocked in (
+            "64:ff9b::127.0.0.1",
+            "64:ff9b::10.0.0.5",
+            "64:ff9b::192.168.1.10",
+            "::ffff:127.0.0.1",
+            "::1",
+            "2001:db8::1",
+        ):
+            with self.subTest(address=blocked):
+                self.assertFalse(services._is_public_ip(blocked))
+
+    def test_github_blob_urls_are_rewritten_to_the_raw_file(self) -> None:
+        url = "https://github.com/sprabhakaran/datasets/blob/master/Leads.csv"
+        self.assertEqual(
+            services._normalise_remote_url(url),
+            "https://raw.githubusercontent.com/sprabhakaran/datasets/master/Leads.csv",
+        )
+        # Already-raw links and unrelated hosts are left untouched.
+        raw = "https://raw.githubusercontent.com/o/r/main/data.csv"
+        self.assertEqual(services._normalise_remote_url(raw), raw)
+        self.assertEqual(
+            services._normalise_remote_url("https://example.com/data.csv"),
+            "https://example.com/data.csv",
+        )
+
+    def test_html_page_is_refused_with_an_explicit_message(self) -> None:
+        class FakeResponse:
+            headers = {"Content-Type": "text/html; charset=utf-8"}
+
+            def read(self, _limit: int = 0) -> bytes:
+                return b"<!DOCTYPE html><html><body>file viewer</body></html>"
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+        class FakeHeaders(dict):
+            def get_content_type(self):
+                return "text/html"
+
+        class FakeResponseWithHeaders(FakeResponse):
+            headers = FakeHeaders({"Content-Length": "42", "Content-Type": "text/html"})
+
+        class FakeOpener:
+            def open(self, _request, timeout=None):  # noqa: ARG002
+                return FakeResponseWithHeaders()
+
+        with patch.object(services, "build_opener", return_value=FakeOpener()), patch.object(
+            services, "_ensure_public_url", side_effect=lambda url: url
+        ):
+            with self.assertRaises(services.DatasetError) as ctx:
+                services.read_from_url("https://example.com/dataset.csv")
+        self.assertIn("page web", str(ctx.exception))
+
     def test_clustering_sample_has_no_suggested_target(self) -> None:
         dataset = services.create_dataset_from_sample("mall_customers")
         self.assertEqual(dataset.task_hint, "clustering")
@@ -137,6 +242,108 @@ class DatasetTestCase(TestCase):
         self.assertTrue(path.exists())
         dataset.delete()
         self.assertFalse(path.exists())
+
+    def test_deleting_a_dataset_removes_artifacts_and_models(self) -> None:
+        """Rows and files of a deleted dataset must not survive as orphans."""
+        from apps.ml_engine.models import TrainedModel
+        from apps.preprocessing import services as prep_services
+
+        user = User.objects.create_user("owner", password="owner-pass-123")
+        dataset = services.create_dataset_from_sample("iris", user=user)
+        project = prep_services.project_dir(dataset)
+        (project / "models").mkdir(parents=True, exist_ok=True)
+        joblib = project / "models" / "model_latest.joblib"
+        joblib.write_bytes(b"fake")
+
+        model = TrainedModel.objects.create(
+            user=user,
+            dataset=dataset,
+            name="Iris RF",
+            algorithm_key="random_forest",
+            task_type="classification",
+            joblib_path=str(joblib),
+        )
+
+        dataset.delete()
+
+        self.assertFalse(project.exists(), "Le dossier d'artefacts doit disparaître.")
+        self.assertFalse(TrainedModel.objects.filter(pk=model.pk).exists())
+
+    def test_prune_artifacts_removes_orphans_but_not_live_projects(self) -> None:
+        from apps.datasets import maintenance
+        from apps.ml_engine.models import TrainedModel
+
+        user = User.objects.create_user("pruner", password="pruner-pass-123")
+        live = services.create_dataset_from_sample("iris", user=user)
+        live_dir = Path(self._tmpdir) / "projects" / str(live.pk)
+        live_dir.mkdir(parents=True, exist_ok=True)
+
+        orphan_dir = Path(self._tmpdir) / "projects" / "11111111-1111-1111-1111-111111111111"
+        orphan_dir.mkdir(parents=True, exist_ok=True)
+        (orphan_dir / "prepared.joblib").write_bytes(b"x")
+
+        stale = TrainedModel.objects.create(
+            user=user,
+            dataset=live,
+            name="Fantôme",
+            algorithm_key="svm",
+            task_type="classification",
+            joblib_path=str(Path(self._tmpdir) / "missing.joblib"),
+        )
+
+        report = maintenance.prune_orphan_artifacts(dry_run=True)
+        self.assertIn(str(orphan_dir), report["orphan_directories"])
+        self.assertIn(str(stale.pk), report["orphan_models"])
+        self.assertTrue(orphan_dir.exists())
+        self.assertTrue(TrainedModel.objects.filter(pk=stale.pk).exists())
+
+        report = maintenance.prune_orphan_artifacts(dry_run=False)
+        self.assertEqual(report["removed_directories"], 1)
+        self.assertFalse(orphan_dir.exists())
+        self.assertTrue(live_dir.exists())
+        self.assertFalse(TrainedModel.objects.filter(pk=stale.pk).exists())
+
+    # -- structural validation ------------------------------------------
+    def test_duplicate_columns_are_rejected(self) -> None:
+        # pandas renames duplicates on read (``age.1``), so the guard is tested
+        # on the normalisation helper where the collision can actually appear.
+        frame = pd.DataFrame([[1, 2, 0]], columns=["age", "age", "label"])
+        with self.assertRaises(services.DatasetError):
+            services._normalise_columns(frame)
+
+    def test_unnamed_index_column_is_dropped(self) -> None:
+        path = self.make_file("index.csv", b",age,label\n0,25,0\n1,30,1\n")
+        frame = services.read_tabular(path)
+        self.assertEqual(list(frame.columns), ["age", "label"])
+
+    def test_unbalanced_quotes_are_rejected(self) -> None:
+        path = self.make_file(
+            "corrompu.csv", b'age,label\n1,"valeur non fermee\n2,1\n'
+        )
+        with self.assertRaises(services.DatasetError) as ctx:
+            services.read_tabular(path)
+        self.assertIn("guillemets", str(ctx.exception))
+
+    def test_undetected_separator_is_reported(self) -> None:
+        path = self.make_file("sep.csv", b"age;label\n25;0\n30;1\n")
+        with patch.object(services, "_sniff_delimiter", return_value=","):
+            with self.assertRaises(services.DatasetError) as ctx:
+                services.read_tabular(path)
+        self.assertIn("Séparateur", str(ctx.exception))
+
+    def test_column_limit_is_enforced(self) -> None:
+        path = self.make_file("large.csv", b"a,b,c\n1,2,3\n")
+        with patch.object(services, "MAX_COLUMNS", 2):
+            with self.assertRaises(services.DatasetError) as ctx:
+                services.read_tabular(path)
+        self.assertIn("Trop de colonnes", str(ctx.exception))
+
+    def test_row_limit_is_enforced(self) -> None:
+        path = self.make_file("long.csv", b"a,b\n1,2\n3,4\n")
+        with patch.object(services, "MAX_ROWS", 1):
+            with self.assertRaises(services.DatasetError) as ctx:
+                services.read_tabular(path)
+        self.assertIn("Trop de lignes", str(ctx.exception))
 
     # -- profiling & preview --------------------------------------------
     def test_profile_detects_kinds_missing_and_duplicates(self) -> None:

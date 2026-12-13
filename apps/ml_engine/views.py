@@ -4,7 +4,7 @@ Views for the ML Engine module (Step 4 of the ML Studio pipeline).
 
 from __future__ import annotations
 
-import json
+import logging
 from typing import Any, Dict, Optional
 from django.contrib import messages
 from django.http import HttpRequest, HttpResponse, JsonResponse
@@ -26,6 +26,8 @@ from apps.ml_engine.services import (
     load_leaderboard,
     clear_models,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def _build_context(
@@ -142,7 +144,17 @@ def train_view(request: HttpRequest) -> HttpResponse:
         return redirect("preprocessing:index")
 
     algo_key = request.POST.get("algo_key")
-    cv_folds = int(request.POST.get("cv_folds", 5))
+
+    # Validate cv_folds *before* the try block: a malformed value must never
+    # surface as an unhandled ValueError/500.
+    try:
+        cv_folds = int(request.POST.get("cv_folds", 5))
+    except (TypeError, ValueError):
+        messages.error(request, "Le nombre de plis de validation croisée doit être un entier.")
+        if is_htmx:
+            context = _build_context(request, dataset, algo_key)
+            return render(request, "ml_engine/_train_htmx.html", context)
+        return redirect("ml_engine:index")
 
     try:
         algo = ModelRegistry.get(algo_key)
@@ -179,6 +191,7 @@ def train_view(request: HttpRequest) -> HttpResponse:
                 task_type=prepared.task_type,
                 hyperparameters=params,
                 metrics=result.test_metrics or result.train_metrics or {},
+                joblib_path=result.artifact_path,
             )
             log_user_activity(
                 request.user,
@@ -191,9 +204,35 @@ def train_view(request: HttpRequest) -> HttpResponse:
             request,
             f"Modèle '{result.algo_name}' entraîné avec succès en {round(result.training_time_ms, 1)} ms !"
         )
+        if result.cv_error:
+            messages.warning(
+                request,
+                f"Validation croisée non calculée : {result.cv_error[:180]}",
+            )
 
-    except (MLEngineError, ValueError, Exception) as exc:
-        messages.error(request, f"Erreur lors de l'entraînement : {str(exc)}")
+    except MLEngineError as exc:
+        messages.error(request, f"Erreur lors de l'entraînement : {exc}")
+        if is_htmx:
+            context = _build_context(request, dataset, algo_key, selected_cv_folds=cv_folds)
+            return render(request, "ml_engine/_train_htmx.html", context)
+        return redirect("ml_engine:index")
+    except ValueError as exc:
+        messages.error(request, f"Paramètres invalides : {exc}")
+        if is_htmx:
+            context = _build_context(request, dataset, algo_key, selected_cv_folds=cv_folds)
+            return render(request, "ml_engine/_train_htmx.html", context)
+        return redirect("ml_engine:index")
+    except Exception:
+        logger.exception(
+            "Échec inattendu de l'entraînement (dataset=%s, algo=%s)",
+            getattr(dataset, "pk", None),
+            algo_key,
+        )
+        messages.error(
+            request,
+            "Une erreur inattendue est survenue pendant l'entraînement. "
+            "Consultez les journaux du serveur pour le détail technique.",
+        )
         if is_htmx:
             context = _build_context(request, dataset, algo_key, selected_cv_folds=cv_folds)
             return render(request, "ml_engine/_train_htmx.html", context)
@@ -224,7 +263,7 @@ def reset_view(request: HttpRequest) -> HttpResponse:
     """Clear all trained models and leaderboard for the active dataset."""
     dataset = get_active_dataset(request)
     if dataset:
-        clear_models(dataset)
+        clear_models(dataset, user=request.user if request.user.is_authenticated else None)
         update_state(
             request,
             model_trained=False,

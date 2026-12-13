@@ -39,10 +39,22 @@ OTHER_LABEL = "Autres"
 
 
 def sample_frame(frame: pd.DataFrame, limit: int, seed: int = 0) -> pd.DataFrame:
-    """Random subset of rows when ``frame`` is larger than ``limit``."""
+    """Random, reproducible subset when ``frame`` is larger than ``limit``."""
+    limit = max(1, int(limit))
     if len(frame) <= limit:
         return frame
     return frame.sample(limit, random_state=seed)
+
+
+def finite_numeric(series: pd.Series) -> pd.Series:
+    """Numeric view of ``series`` without NaN *or* ±inf.
+
+    ``inf`` values appear in real exports (division by zero, sentinel values);
+    Plotly would silently distort the axis range around them, so numeric charts
+    drop them exactly like missing values.
+    """
+    values = pd.to_numeric(series, errors="coerce")
+    return values[np.isfinite(values)]
 
 
 def _natural_key(value: str) -> list[Any]:
@@ -118,7 +130,7 @@ class EDAPlotFactory:
     @staticmethod
     def histogram_kde(series: pd.Series, mean: float | None = None, median: float | None = None) -> go.Figure:
         """Count histogram + KDE rescaled to counts, with mean/median markers."""
-        values = pd.to_numeric(series, errors="coerce").dropna().to_numpy(dtype=float)
+        values = finite_numeric(series).to_numpy(dtype=float)
         fig = go.Figure()
         if values.size == 0:
             return fig
@@ -187,10 +199,11 @@ class EDAPlotFactory:
     def boxplot(series: pd.Series, groups: pd.Series | None = None) -> go.Figure:
         """Horizontal box plot (quartiles, median, mean ± σ, outlier points)."""
         values = pd.to_numeric(series, errors="coerce")
+        finite_mask = np.isfinite(values) | values.isna()
         fig = go.Figure()
         if groups is None:
             fig.add_trace(go.Box(
-                x=values.dropna(),
+                x=values[finite_mask].dropna(),
                 name=str(series.name),
                 boxpoints="outliers",
                 boxmean="sd",
@@ -205,7 +218,7 @@ class EDAPlotFactory:
 
         labels, order = category_groups(groups)
         for index, label in enumerate(order):
-            subset = values[(labels == label) & values.notna()]
+            subset = values[(labels == label) & values.notna() & np.isfinite(values)]
             color = theme.series_color(index)
             fig.add_trace(go.Box(
                 x=subset,
@@ -223,10 +236,11 @@ class EDAPlotFactory:
     def violin(series: pd.Series, groups: pd.Series | None = None) -> go.Figure:
         """Violin plot (density shape + inner box), optionally split by class."""
         values = pd.to_numeric(series, errors="coerce")
+        finite_mask = np.isfinite(values) | values.isna()
         fig = go.Figure()
         if groups is None:
             fig.add_trace(go.Violin(
-                x=values.dropna(),
+                x=values[finite_mask].dropna(),
                 name=str(series.name),
                 orientation="h",
                 box_visible=True,
@@ -242,7 +256,7 @@ class EDAPlotFactory:
 
         labels, order = category_groups(groups)
         for index, label in enumerate(order):
-            subset = values[(labels == label) & values.notna()]
+            subset = values[(labels == label) & values.notna() & np.isfinite(values)]
             if subset.empty:
                 continue
             color = theme.series_color(index)
@@ -432,14 +446,16 @@ class EDAPlotFactory:
         y: str,
         color: str | None = None,
         trendline: bool = False,
+        max_points: int = SCATTER_MAX_POINTS,
     ) -> go.Figure:
         """Interactive scatter, coloured by category (with symbols) or by a scale."""
         data = frame[[c for c in dict.fromkeys([x, y, color]) if c]].copy()
         data[x] = pd.to_numeric(data[x], errors="coerce")
         data[y] = pd.to_numeric(data[y], errors="coerce")
         data = data.dropna(subset=[x, y])
+        data = data[np.isfinite(data[x]) & np.isfinite(data[y])]
         full = data
-        data = sample_frame(data, SCATTER_MAX_POINTS)
+        data = sample_frame(data, max_points)
         fig = go.Figure()
         hover = f"{x} = %{{x:.4g}}<br>{y} = %{{y:.4g}}"
 
@@ -491,12 +507,21 @@ class EDAPlotFactory:
         return fig
 
     @staticmethod
-    def scatter_3d(frame: pd.DataFrame, x: str, y: str, z: str, color: str | None = None) -> go.Figure:
+    def scatter_3d(
+        frame: pd.DataFrame,
+        x: str,
+        y: str,
+        z: str,
+        color: str | None = None,
+        max_points: int = SCATTER_3D_MAX_POINTS,
+    ) -> go.Figure:
         """Rotatable 3D scatter (``Scatter3d``)."""
         data = frame[[c for c in dict.fromkeys([x, y, z, color]) if c]].copy()
         for axis in (x, y, z):
             data[axis] = pd.to_numeric(data[axis], errors="coerce")
-        data = sample_frame(data.dropna(subset=[x, y, z]), SCATTER_3D_MAX_POINTS)
+        data = data.dropna(subset=[x, y, z])
+        data = data[np.isfinite(data[x]) & np.isfinite(data[y]) & np.isfinite(data[z])]
+        data = sample_frame(data, max_points)
         fig = go.Figure()
         hover = f"{x} = %{{x:.4g}}<br>{y} = %{{y:.4g}}<br>{z} = %{{z:.4g}}"
 
@@ -536,13 +561,22 @@ class EDAPlotFactory:
         return fig
 
     @staticmethod
-    def scatter_matrix(frame: pd.DataFrame, columns: list[str], color: str | None = None) -> go.Figure:
+    def scatter_matrix(
+        frame: pd.DataFrame,
+        columns: list[str],
+        color: str | None = None,
+        max_points: int = SPLOM_MAX_POINTS,
+    ) -> go.Figure:
         """Pair plot (``Splom``): lower triangle only, coloured by class."""
         keep = list(dict.fromkeys(columns + ([color] if color else [])))
         data = frame[keep].copy()
         for column in columns:
             data[column] = pd.to_numeric(data[column], errors="coerce")
-        data = sample_frame(data.dropna(subset=columns), SPLOM_MAX_POINTS)
+        data = data.dropna(subset=columns)
+        finite = np.ones(len(data), dtype=bool)
+        for column in columns:
+            finite &= np.isfinite(data[column].to_numpy(dtype=float, na_value=np.nan))
+        data = sample_frame(data[finite], max_points)
         dims_for = lambda subset: [dict(label=theme.short_label(c, 18), values=subset[c]) for c in columns]  # noqa: E731
         fig = go.Figure()
         common = dict(diagonal_visible=False, showupperhalf=False)

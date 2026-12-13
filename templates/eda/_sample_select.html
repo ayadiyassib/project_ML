@@ -1,0 +1,12 @@
+{# Point budget for point-cloud charts (2D/3D/pairplot). Refetches on change via the parent form. #}
+<label class="block pt-1">
+    <span class="mb-1 block text-xs font-medium text-muted-foreground">Points affichés</span>
+    <select name="sample"
+            aria-label="Nombre de points affichés"
+            class="w-full rounded-lg border border-input bg-background px-2 py-1.5 text-xs text-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/40">
+        {% for choice in sample_choices %}
+        <option value="{{ choice }}" {% if choice == default_sample %}selected{% endif %}>{{ choice }} points</option>
+        {% endfor %}
+    </select>
+    <span class="mt-1 block text-xs text-muted-foreground">Sous-échantillon aléatoire reproductible.</span>
+</label>

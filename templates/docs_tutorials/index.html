@@ -3,49 +3,87 @@
 {% block title %}ML Academy & Documentation | ML Studio{% endblock %}
 
 {% block content %}
-<div class="max-w-7xl mx-auto space-y-10" x-data="{ activeTab: 'algorithms', search: '' }">
+<style>[x-cloak] { display: none !important; }</style>
+<div class="max-w-7xl mx-auto space-y-10"
+     x-data="{ activeTab: 'algorithms', search: '', family: 'all',
+               entries: [{% for algo in algorithms %}{ text: '{{ algo.name|escapejs }} {{ algo.category_label|escapejs }} {{ algo.desc|escapejs }}', family: '{{ algo.family }}' }{% if not forloop.last %},{% endif %}{% endfor %}] }">
     
     <!-- Header -->
     <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
         <div class="min-w-0">
             <h1 class="text-2xl font-semibold tracking-tight text-foreground">Documentation</h1>
             <p class="mt-1 max-w-2xl text-sm text-muted-foreground">
-                Fiches théoriques des 11 algorithmes, formules, hypothèses et tutoriels guidés pour passer de la théorie à l'atelier.
+                {{ sheet_count }} fiches théoriques couvrant les {{ engine_choices }} choix du moteur. Formules, hypothèses et guides de configuration pour passer de la théorie à l'atelier.
             </p>
         </div>
 
-        <div class="flex shrink-0 items-center rounded-lg border border-border bg-muted p-1">
-            <button @click="activeTab = 'algorithms'"
+        <div class="flex shrink-0 items-center rounded-lg border border-border bg-muted p-1"
+             role="tablist" aria-label="Sections de la documentation">
+            <button type="button" role="tab" @click="activeTab = 'algorithms'"
+                    :aria-selected="activeTab === 'algorithms' ? 'true' : 'false'"
                     :class="activeTab === 'algorithms' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'"
                     class="rounded-md px-3 py-1.5 text-xs font-medium transition-colors">
-                11 algorithmes
+                {{ engine_choices }} choix &middot; {{ sheet_count }} fiches
             </button>
-            <button @click="activeTab = 'tutorials'"
+            <button type="button" role="tab" @click="activeTab = 'tutorials'"
+                    :aria-selected="activeTab === 'tutorials' ? 'true' : 'false'"
                     :class="activeTab === 'tutorials' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'"
                     class="rounded-md px-3 py-1.5 text-xs font-medium transition-colors">
-                3 tutoriels
+                {{ tutorial_count }} tutoriels
             </button>
         </div>
     </div>
 
     <!-- Section 1 : The 11 Algorithms -->
-    <div x-show="activeTab === 'algorithms'" class="space-y-8">
-        <!-- Live Search Input -->
-        <div class="flex items-center justify-between">
-            <h2 class="text-lg font-bold text-foreground tracking-tight">Fiches Théoriques Détaillées</h2>
-            <div class="relative w-72">
-                <input type="text" 
-                       x-model="search" 
-                       placeholder="Rechercher un algorithme..." 
-                       class="w-full bg-card border border-border rounded-xl px-4 py-2 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-ring">
-
+    <div x-show="activeTab === 'algorithms'" x-cloak class="space-y-8">
+        <!-- Search + family filters -->
+        <div class="space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <h2 class="text-lg font-bold text-foreground tracking-tight">Fiches Théoriques Détaillées</h2>
+                <div class="relative w-full sm:w-80">
+                    <input id="algorithm-search"
+                           type="search"
+                           x-ref="search"
+                           x-model="search"
+                           @keydown.window.prevent.meta.k="$refs.search.focus()"
+                           @keydown.window.prevent.ctrl.k="$refs.search.focus()"
+                           aria-label="Rechercher un algorithme"
+                           aria-keyshortcuts="Control+K Meta+K"
+                           placeholder="Rechercher un algorithme (Ctrl+K)..."
+                           class="w-full bg-card border border-border rounded-xl px-4 py-2 pr-14 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-ring">
+                    <kbd class="absolute right-3 top-2 text-[9px] font-mono text-muted-foreground border border-border rounded px-1.5 py-0.5">Ctrl K</kbd>
+                </div>
             </div>
+
+            <div class="flex flex-wrap gap-2" role="group" aria-label="Filtrer les fiches par famille">
+                {% for key, label in families %}
+                <button type="button"
+                        @click="family = '{{ key }}'"
+                        :aria-pressed="family === '{{ key }}' ? 'true' : 'false'"
+                        :class="family === '{{ key }}' ? 'bg-primary text-primary-foreground border-primary' : 'bg-card text-muted-foreground border-border hover:border-primary/50'"
+                        class="px-3 py-1.5 rounded-full text-[11px] font-semibold border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40">
+                    {{ label }}
+                </button>
+                {% endfor %}
+            </div>
+
+            <p class="text-[11px] text-muted-foreground" aria-live="polite">
+                <span x-text="entries.filter(e => (family === 'all' || e.family === family) && e.text.toLowerCase().includes(search.toLowerCase())).length">0</span>
+                fiche(s) affichée(s) sur {{ sheet_count }}.
+            </p>
         </div>
+
+        <noscript>
+            <p class="text-xs text-warning bg-warning/10 border border-warning/30 rounded-xl p-3">
+                Le filtre et la recherche instantanée nécessitent JavaScript ; toutes les fiches restent accessibles ci-dessous.
+            </p>
+        </noscript>
 
         <!-- Algorithm Cards Grid -->
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {% for algo in algorithms %}
-            <div x-show="'{{ algo.name }} {{ algo.category_label }} {{ algo.desc }}'.toLowerCase().includes(search.toLowerCase())"
+            <div data-family="{{ algo.family }}"
+                 x-show="(family === 'all' || family === '{{ algo.family }}') && '{{ algo.name|escapejs }} {{ algo.category_label|escapejs }} {{ algo.desc|escapejs }}'.toLowerCase().includes(search.toLowerCase())"
                  class="group bg-card border border-border hover:border-primary/50 rounded-2xl p-6 transition-all duration-300 flex flex-col justify-between space-y-4">
                 
                 <div class="space-y-3">
@@ -64,6 +102,13 @@
                         {{ algo.desc }}
                     </p>
 
+                    {% if algo.engine_keys|length > 1 %}
+                    <p class="text-[10px] font-mono text-muted-foreground">
+                        Couvre {{ algo.engine_keys|length }} choix du moteur :
+                        {% for key in algo.engine_keys %}{{ key }}{% if not forloop.last %} &bull; {% endif %}{% endfor %}
+                    </p>
+                    {% endif %}
+
                     <!-- Math Equation Preview -->
                     <div class="p-3 bg-muted border-border text-foreground dark:bg-muted border dark:border-border rounded-xl text-center text-xs font-mono dark:text-primary overflow-x-auto">
                         $${{ algo.equation }}$$
@@ -72,20 +117,36 @@
 
                 <div class="pt-4 border-t border-border dark:border-border/80 flex items-center justify-between">
                     <a href="{% url 'docs_tutorials:algorithm_detail' slug=algo.slug %}" 
-                       class="inline-flex items-center space-x-1.5 text-xs font-semibold text-primary hover:text-primary dark:text-primary dark:hover:text-primary transition-colors">
+                       class="inline-flex items-center space-x-1.5 text-xs font-semibold text-primary hover:text-primary/80 transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40">
                         <span>Lire la fiche complète</span>
-                        <svg class="w-3.5 h-3.5 transform group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <svg class="w-3.5 h-3.5 transform group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
                         </svg>
                     </a>
                 </div>
             </div>
+            {% empty %}
+            <div class="col-span-full text-center text-sm text-muted-foreground border border-dashed border-border rounded-2xl p-8">
+                Aucune fiche n'est disponible pour le moment.
+            </div>
             {% endfor %}
+        </div>
+
+        <!-- Empty state (search / family) -->
+        <div x-cloak
+             x-show="!entries.some(e => (family === 'all' || e.family === family) && e.text.toLowerCase().includes(search.toLowerCase()))"
+             class="text-center text-sm text-muted-foreground border border-dashed border-border rounded-2xl p-10">
+            Aucun résultat pour
+            <span class="font-semibold text-foreground" x-text="search ? '« ' + search + ' »' : 'ce filtre'"></span>.
+            <button type="button" @click="search = ''; family = 'all'"
+                    class="ml-2 underline text-primary hover:text-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 rounded">
+                Réinitialiser les filtres
+            </button>
         </div>
     </div>
 
     <!-- Section 2 : The 3 Guided Tutorials -->
-    <div x-show="activeTab === 'tutorials'" class="space-y-6">
+    <div x-show="activeTab === 'tutorials'" x-cloak class="space-y-6">
         <div>
             <h2 class="text-lg font-bold text-foreground tracking-tight">Parcours & Tutoriels Pas-à-Pas</h2>
             <p class="text-xs text-muted-foreground">Cas d'usage concrets guidés étape par étape sur des jeux de données réels.</p>

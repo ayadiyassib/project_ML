@@ -26,6 +26,20 @@ def index_view(request):
         "algorithms": algorithms,
         "categories": categories,
         "tutorials": tutorials,
+        "engine_choices": services.engine_choice_count(),
+        "sheet_count": len(algorithms),
+        "tutorial_count": len(tutorials),
+        "families": [
+            ("all", "Toutes"),
+            ("regression", "Régression"),
+            ("classification", "Classification"),
+            ("trees", "Arbres"),
+            ("kernel", "Noyaux"),
+            ("ensemble", "Ensemble"),
+            ("neighborhood", "Voisinage"),
+            ("clustering", "Clustering"),
+            ("deep-learning", "Deep Learning"),
+        ],
     }
     return render(request, "docs_tutorials/index.html", context)
 

@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>ML Studio — De la donnée brute au modèle déployé · Groupe 4</title>
+<style>
+  @font-face {
+    font-family: "Inter";
+    src: url("fonts/InterVariable.woff2") format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: block;
+  }
+
+  @page { size: 1280px 720px; margin: 0; }
+
+  :root {
+    --paper: #F3EEE4;
+    --ink: #16130F;
+    --ink2: #4A4239;
+    --ink3: #8A8072;
+    --line: #D3C8B6;
+    --line2: #E5DBC9;
+    --accent: #B8323C;
+    --dark: #14110E;
+    --dline: #2C2722;
+    --dink: #F3EEE4;
+    --dink2: #B3A897;
+    --dink3: #766C5F;
+    --green: #4E9A6A;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    font-family: "Inter", system-ui, sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .slide {
+    width: 1280px; height: 720px;
+    position: relative; overflow: hidden;
+    padding: 52px 76px 52px;
+    background: var(--paper);
+    page-break-after: always;
+  }
+  .slide:last-child { page-break-after: auto; }
+  .slide.dark { background: var(--dark); color: var(--dink); }
+
+  .flow { height: 100%; display: flex; flex-direction: column; }
+  .push { margin-top: auto; }
+
+  h1, h2, h3 { margin: 0; font-weight: 620; letter-spacing: -0.035em; }
+  h1 { font-size: 84px; line-height: 0.94; }
+  h2 { font-size: 58px; line-height: 1.0; }
+  h3 { font-size: 18px; font-weight: 600; letter-spacing: -0.012em; }
+  p { margin: 0; }
+  b, strong { font-weight: 600; }
+  .lead { font-size: 19px; line-height: 1.45; color: var(--ink2); font-weight: 400; }
+  .sub { font-size: 16.5px; line-height: 1.48; color: var(--ink2); }
+  .body { font-size: 15px; line-height: 1.62; color: var(--ink2); }
+  .micro {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.14em;
+    text-transform: uppercase; color: var(--ink3);
+  }
+  .dark .lead, .dark .sub, .dark .body { color: var(--dink2); }
+  .dark .micro { color: var(--dink3); }
+  .num { font-variant-numeric: tabular-nums; font-weight: 650; letter-spacing: -0.045em; }
+  .accent { color: var(--accent); }
+  .nowrap { white-space: nowrap; }
+  .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: -0.01em; }
+
+  .foot {
+    position: absolute; left: 76px; right: 76px; bottom: 22px;
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 10px; font-weight: 500; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--ink3);
+    border-top: 1px solid var(--line); padding-top: 9px;
+  }
+  .dark .foot { color: var(--dink3); border-color: var(--dline); }
+
+  /* cover */
+  .mark { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+  .mark i { width: 13px; height: 13px; background: var(--accent); display: block; }
+  .cover-grid {
+    display: grid; grid-template-columns: minmax(0, 1fr) 352px; grid-template-rows: 1fr auto;
+    column-gap: 64px; height: 100%;
+  }
+  .cover h1 { margin-top: 48px; font-size: 84px; letter-spacing: -0.045em; }
+  .cover .lead { margin-top: 26px; max-width: 560px; font-size: 18.5px; }
+  .meta {
+    grid-column: 1 / -1;
+    display: grid; grid-template-columns: 1.4fr 1.35fr 1fr 1fr; gap: 0 24px;
+    padding-top: 16px; border-top: 1px solid var(--line);
+  }
+  .meta .micro { margin-bottom: 6px; }
+  .meta b { font-size: 14px; font-weight: 600; letter-spacing: -0.01em; }
+
+  .team-list { align-self: end; padding-bottom: 10px; }
+  .team-list .tr {
+    display: grid; grid-template-columns: 26px 1fr; gap: 10px;
+    padding: 15px 0 13px; border-top: 1px solid var(--line2);
+  }
+  .team-list .tr:last-child { border-bottom: 1px solid var(--line2); }
+  .team-list .n { font-size: 10px; font-weight: 600; color: var(--ink3); font-variant-numeric: tabular-nums; padding-top: 3px; }
+  .team-list .nm { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+  .team-list .rl { font-size: 10px; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink3); margin-top: 4px; }
+
+  /* chain */
+  .chain { display: grid; grid-template-columns: repeat(6, 1fr); border-top: 1px solid var(--dline); }
+  .chain .step { padding: 18px 18px 0 0; position: relative; }
+  .chain .step:before {
+    content: ""; position: absolute; top: -4px; left: 0;
+    width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
+  }
+  .chain .n { font-size: 10px; font-weight: 600; color: var(--dink3); font-variant-numeric: tabular-nums; }
+  .chain .t { font-size: 15px; font-weight: 600; margin-top: 7px; letter-spacing: -0.01em; }
+  .chain .d { font-size: 11px; line-height: 1.45; color: var(--dink2); margin-top: 5px; max-width: 150px; }
+
+  /* team */
+  .team { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); }
+  .member { padding: 20px 20px 0 0; }
+  .member + .member { border-left: 1px solid var(--line2); padding-left: 20px; }
+  .member .idx { font-family: ui-monospace, Consolas, monospace; font-size: 10px; color: var(--accent); font-weight: 600; }
+  .member h3 { font-size: 18px; margin-top: 10px; letter-spacing: -0.02em; }
+  .member .role { font-size: 9px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink3); margin-top: 5px; }
+  .member p { font-size: 12px; line-height: 1.52; color: var(--ink2); margin-top: 14px; min-height: 58px; }
+  .member .mods { margin-top: 14px; font-family: ui-monospace, Consolas, monospace; font-size: 9.5px; line-height: 1.7; color: var(--ink3); }
+  .own { display: grid; grid-template-columns: repeat(6, 1fr); border-top: 1px solid var(--line); }
+  .own div { padding: 12px 12px 0 0; }
+  .own .s { font-size: 11.5px; font-weight: 600; }
+  .own .o { font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink3); margin-top: 3px; }
+
+  /* architecture */
+  .arch { display: grid; gap: 13px; }
+  .layer { display: grid; grid-template-columns: 82px 1fr; border-top: 1px solid var(--dline); padding-top: 11px; }
+  .layer .lab { font-size: 9px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dink3); padding-top: 5px; }
+  .layer .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-start; }
+  .box {
+    border: 1px solid var(--dline); padding: 6px 8px; font-size: 10px;
+    color: var(--dink2); border-radius: 4px; white-space: nowrap;
+  }
+  .box.hot { border-color: rgba(184, 50, 60, 0.7); color: var(--dink); background: rgba(184, 50, 60, 0.08); }
+  .box.core { border-color: #4a4239; color: var(--dink); }
+  .contract { display: grid; gap: 0; border-top: 1px solid var(--dline); }
+  .contract div { padding: 12px 0; border-bottom: 1px solid var(--dline); }
+  .contract b { display: block; font-size: 12px; color: var(--dink); font-weight: 600; margin-bottom: 4px; }
+  .contract span { font-size: 11px; line-height: 1.45; color: var(--dink2); }
+  .contract code { font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; color: #E8858C; }
+
+  /* design system */
+  .swatches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .sw { height: 106px; border-radius: 5px; position: relative; border: 1px solid var(--line); }
+  .sw span { position: absolute; bottom: 8px; left: 10px; font-family: ui-monospace, Consolas, monospace; font-size: 9.5px; }
+  .sw small { position: absolute; top: 8px; left: 10px; font-size: 8.5px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.65; }
+  .type-spec { border-top: 1px solid var(--line); margin-top: 18px; }
+  .type-spec .r { display: grid; grid-template-columns: 1fr auto; align-items: baseline; padding: 9px 0; border-bottom: 1px solid var(--line2); }
+  .type-spec .r b { font-weight: 620; letter-spacing: -0.035em; }
+  .type-spec .r span { font-family: ui-monospace, Consolas, monospace; font-size: 9.5px; color: var(--ink3); }
+  .mini {
+    background: #0B0A0A; color: var(--dink); border: 1px solid #2A2624;
+    border-radius: 10px; padding: 20px;
+  }
+  .mini .top { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid #2A2624; padding-bottom: 14px; }
+  .mini .top b { font-size: 15px; font-weight: 600; }
+  .mini .top span { font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: #A69D92; }
+  .mini .badge { border: 1px solid #3A3330; border-radius: 999px; padding: 4px 9px; font-size: 9px; color: #F3EDE2; }
+  .mini .st { display: grid; grid-template-columns: 18px 1fr auto; gap: 10px; align-items: center; padding: 12px 0; border-bottom: 1px solid #221E1C; font-size: 11.5px; }
+  .mini .st i { width: 7px; height: 7px; border-radius: 50%; background: #4E9A6A; display: block; }
+  .mini .st.wait i { background: #B8323C; }
+  .mini .st em { font-style: normal; font-size: 9.5px; color: #A69D92; }
+  .mini .cta { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; }
+  .mini .btn { background: #B8323C; color: #FFF8F2; border-radius: 6px; padding: 8px 12px; font-size: 10.5px; font-weight: 600; }
+  .mini .pct { font-size: 10px; color: #4E9A6A; font-family: ui-monospace, Consolas, monospace; }
+  .mini .track { height: 4px; background: #2A2624; margin-top: 10px; border-radius: 2px; overflow: hidden; }
+  .mini .track i { display: block; height: 4px; width: 62%; background: #B8323C; }
+  .principles { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); margin-top: 26px; }
+  .principles div { padding: 14px 22px 0 0; }
+  .principles div + div { border-left: 1px solid var(--line2); padding-left: 22px; }
+  .principles b { display: block; font-size: 13px; margin-bottom: 4px; }
+  .principles p { font-size: 11.5px; line-height: 1.45; color: var(--ink2); }
+
+  /* screenshots */
+  .shot { border: 1px solid var(--line); background: #0B0A0A; border-radius: 8px; overflow: hidden; position: relative; }
+  .dark .shot { border-color: #3A3330; }
+  .shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top left; }
+  .cap { display: flex; justify-content: space-between; align-items: baseline; padding-top: 9px; font-size: 10.5px; color: var(--ink3); }
+  .dark .cap { color: var(--dink3); }
+  .cap .mono { font-size: 9.5px; }
+
+  /* findings */
+  .finding { border-top: 1px solid var(--line2); padding: 15px 0 13px; display: grid; grid-template-columns: 84px 1fr; gap: 16px; align-items: baseline; }
+  .finding:first-child { border-top-color: var(--line); }
+  .finding .n { font-size: 33px; line-height: 1; letter-spacing: -0.04em; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .finding .n.sm { font-size: 25px; }
+  .finding .l { font-size: 12.5px; line-height: 1.45; color: var(--ink2); }
+  .finding .l b { color: var(--ink); font-weight: 600; }
+
+  /* split */
+  .splitbar { display: grid; grid-template-columns: 712fr 179fr; height: 122px; }
+  .splitbar .a { background: var(--accent); color: #fff; display: flex; flex-direction: column; justify-content: center; padding-left: 20px; }
+  .splitbar .b { border: 1px solid var(--dline); border-left: none; display: flex; flex-direction: column; justify-content: center; padding-left: 16px; color: var(--dink2); }
+  .splitbar .n { font-size: 34px; font-weight: 650; letter-spacing: -0.03em; line-height: 1.1; }
+  .splitbar .c { font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.75; }
+  .splitnote { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--dline); }
+  .splitnote div { padding: 13px 24px 14px 0; font-size: 11.5px; line-height: 1.45; color: var(--dink2); }
+  .splitnote div + div { padding-left: 24px; border-left: 1px solid var(--dline); padding-right: 0; }
+  .splitnote b { display: block; color: var(--dink); font-weight: 600; margin-bottom: 3px; font-size: 12px; }
+
+  /* figures */
+  .figures { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); }
+  .fig { padding: 16px 22px 0 0; }
+  .fig + .fig { padding-left: 22px; border-left: 1px solid var(--line2); }
+  .fig .n { font-size: 42px; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.04em; font-weight: 650; white-space: nowrap; }
+  .fig .l { margin-top: 8px; font-size: 10.5px; color: var(--ink3); }
+  .dark .figures { border-top-color: var(--dline); }
+  .dark .fig + .fig { border-left-color: var(--dline); }
+  .dark .fig .l { color: var(--dink3); }
+
+  /* leaderboard */
+  .board { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #0B0A0A; }
+  .board img { display: block; width: 100%; }
+
+  /* code */
+  .code { white-space: pre; line-height: 1.9; border-radius: 4px; }
+
+  /* tests */
+  .tests { display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px; }
+  .tx { display: grid; grid-template-columns: 14px 1fr; gap: 8px; font-size: 10.5px; line-height: 1.4; color: var(--ink2); padding: 8px 0; border-top: 1px solid var(--line2); }
+  .tx i { color: var(--accent); font-style: normal; font-size: 9px; padding-top: 1px; }
+  .tx span { font-family: ui-monospace, Consolas, monospace; word-break: break-word; }
+  .tbars { display: grid; grid-template-columns: 1fr 1fr; gap: 0 44px; }
+  .tb { display: grid; grid-template-columns: 98px 1fr 28px; align-items: center; gap: 9px; font-size: 10.5px; color: var(--ink3); padding: 7px 0; border-bottom: 1px solid var(--line2); }
+  .tb .bar { height: 5px; background: var(--line2); }
+  .tb .bar i { display: block; height: 5px; background: var(--accent); }
+  .tb .v { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink2); }
+
+  /* roles */
+  .perm { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .perm th { text-align: left; font-size: 9px; font-weight: 600; letter-spacing: 0.11em; text-transform: uppercase; color: var(--dink3); padding: 0 0 9px; border-bottom: 1px solid var(--dline); }
+  .perm th.c { text-align: center; width: 76px; }
+  .perm td { padding: 12px 0; border-bottom: 1px solid var(--dline); color: var(--dink2); }
+  .perm td.c { text-align: center; font-family: ui-monospace, Consolas, monospace; font-size: 11px; }
+  .perm .yes { color: #6FA08A; }
+  .perm .no { color: #5B5248; }
+  .perm .role-h { color: var(--dink); font-weight: 600; font-size: 11.5px; letter-spacing: 0.02em; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 1px solid var(--dline); border-radius: 999px; padding: 5px 9px; font-size: 10px; color: var(--dink2); white-space: nowrap; }
+  .chip.hot { border-color: rgba(184, 50, 60, 0.7); color: var(--dink); }
+  .audit { display: grid; grid-template-columns: repeat(6, 1fr); border-top: 1px solid var(--dline); }
+  .audit div { padding: 11px 12px 0 0; font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--dink3); }
+  .audit b { display: block; color: var(--dink2); font-size: 10px; letter-spacing: 0.02em; text-transform: none; margin-bottom: 2px; }
+
+  /* docs */
+  .docs { border: 1px solid #3A3330; border-radius: 8px; overflow: hidden; background: #0B0A0A; }
+  .docs img { display: block; width: 100%; }
+
+  /* closing */
+  .closing h2 { font-size: 68px; line-height: 1.02; margin-top: 34px; }
+  .takeaways { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 44px; border-top: 1px solid var(--dline); }
+  .takeaways div { padding-top: 16px; }
+  .takeaways b { display: block; font-size: 13px; font-weight: 600; color: var(--dink); margin-bottom: 5px; }
+  .takeaways p { font-size: 11.5px; line-height: 1.5; color: var(--dink2); }
+  .sign { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-top: 16px; border-top: 1px solid var(--dline); }
+  .sign .who { font-size: 13px; font-weight: 600; }
+  .sign .id { font-size: 9.5px; color: var(--dink3); letter-spacing: 0.1em; text-transform: uppercase; }
+  .sign .names { display: flex; gap: 20px; font-size: 11px; color: var(--dink2); }
+</style>
+</head>
+<body>
+
+<!-- 1 · COUVERTURE -->
+<section class="slide cover">
+  <div class="cover-grid">
+    <div>
+      <div class="mark"><i></i>ML Studio</div>
+      <h1>De la donnée<br>brute au modèle<br>déployé<span class="accent">.</span></h1>
+      <p class="lead">Un atelier complet pour importer, explorer, prétraiter, entraîner,
+      diagnostiquer et exporter — sans écrire une ligne de code.</p>
+    </div>
+
+    <div class="team-list">
+      <div class="micro" style="margin-bottom:4px">L'équipe</div>
+      <div class="tr"><span class="n">01</span><div><div class="nm">Yassir Ayadi</div><div class="rl">Architecture · Interface · Documentation</div></div></div>
+      <div class="tr"><span class="n">02</span><div><div class="nm">Yassir Hannaoui</div><div class="rl">Ingestion · Prétraitement</div></div></div>
+      <div class="tr"><span class="n">03</span><div><div class="nm">Achraf Leklib</div><div class="rl">EDA · Visualisations</div></div></div>
+      <div class="tr"><span class="n">04</span><div><div class="nm">Abajja Mohammed</div><div class="rl">Moteur ML · Évaluation · Export</div></div></div>
+    </div>
+
+    <div class="meta">
+      <div><div class="micro">Projet</div><b>ML Studio · Groupe 4</b></div>
+      <div><div class="micro">Stack</div><b>Django · scikit-learn · Plotly</b></div>
+      <div><div class="micro">Format</div><b>15 diapositives · 12–15 min</b></div>
+      <div><div class="micro">Date</div><b>13 décembre 2026</b></div>
+    </div>
+  </div>
+
+  <div class="foot"><span>Présentation de groupe · ML Studio</span><span>01 / 15</span></div>
+</section>
+
+<!-- 2 · THÈSE -->
+<section class="slide dark">
+  <div class="flow">
+    <div class="micro" style="margin-bottom:20px">La thèse</div>
+    <h2 style="font-size:76px;letter-spacing:-0.045em;max-width:1050px">
+      Un modèle n'est jamais<br>meilleur que sa chaîne<span class="accent">.</span>
+    </h2>
+    <p class="lead" style="margin-top:26px;max-width:610px">
+      Ingestion, exploration, prétraitement, entraînement, diagnostics, export :
+      six étapes, un seul état partagé. Si un maillon ment, tout le reste hérite du mensonge.
+    </p>
+
+    <div class="push" style="padding-bottom:26px">
+      <div class="chain">
+        <div class="step"><div class="n">01</div><div class="t">Données</div><div class="d">Lire, profiler, détecter la cible.</div></div>
+        <div class="step"><div class="n">02</div><div class="t">Exploration</div><div class="d">Corrélations, distributions, trous.</div></div>
+        <div class="step"><div class="n">03</div><div class="t">Prétraitement</div><div class="d">Imputer, encoder, découper sans fuite.</div></div>
+        <div class="step"><div class="n">04</div><div class="t">Entraînement</div><div class="d">11 algorithmes, validation croisée.</div></div>
+        <div class="step"><div class="n">05</div><div class="t">Diagnostics</div><div class="d">Confusion, ROC, importance, PCA.</div></div>
+        <div class="step"><div class="n">06</div><div class="t">Export</div><div class="d">Pipeline autonome, CSV, PDF, inférence.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot"><span>Thèse · ML Studio</span><span>02 / 15</span></div>
+</section>
+
+<!-- 3 · ÉQUIPE -->
+<section class="slide">
+  <div class="flow">
+    <div style="display:grid;grid-template-columns:1fr 430px;gap:64px;align-items:start">
+      <h2 style="font-size:56px">Quatre rôles,<br>un seul pipeline<span class="accent">.</span></h2>
+      <p class="sub" style="padding-top:8px">
+        Chacun possède un étage du produit. Les contrats — services, artefacts, templates —
+        permettent de les assembler sans se marcher dessus.
+      </p>
+    </div>
+
+    <div class="team" style="margin-top:34px">
+      <div class="member">
+        <div class="idx">01</div>
+        <h3>Yassir Ayadi</h3>
+        <div class="role">Architecture · Interface · Documentation</div>
+        <p>Shell Django, design system, navigation, documentation intégrée et gestion des rôles.</p>
+        <div class="mods">templates/<br>accounts · docs_tutorials<br>layouts/_ui_head</div>
+      </div>
+      <div class="member">
+        <div class="idx">02</div>
+        <h3>Yassir Hannaoui</h3>
+        <div class="role">Ingestion · Prétraitement</div>
+        <p>Lecture multi-format, profilage automatique, pipeline ajusté sur le train uniquement.</p>
+        <div class="mods">datasets<br>preprocessing<br>prepared.joblib</div>
+      </div>
+      <div class="member">
+        <div class="idx">03</div>
+        <h3>Achraf Leklib</h3>
+        <div class="role">EDA · Visualisations</div>
+        <p>Statistiques, distributions, corrélations, matrices de dispersion et export PNG des figures.</p>
+        <div class="mods">eda<br>Plotly<br>figures 2×</div>
+      </div>
+      <div class="member">
+        <div class="idx">04</div>
+        <h3>Abajja Mohammed</h3>
+        <div class="role">Moteur ML · Évaluation · Export</div>
+        <p>Registre d'algorithmes, leaderboard, diagnostics et inférence sur pipeline autonome.</p>
+        <div class="mods">ml_engine<br>model_viz<br>export_inference</div>
+      </div>
+    </div>
+
+    <div class="push">
+      <div class="micro" style="margin-bottom:10px">Propriété des étapes</div>
+      <div class="own">
+        <div><div class="s">Données</div><div class="o">Y. Hannaoui</div></div>
+        <div><div class="s">Exploration</div><div class="o">A. Leklib</div></div>
+        <div><div class="s">Prétraitement</div><div class="o">Y. Hannaoui</div></div>
+        <div><div class="s">Entraînement</div><div class="o">A. Mohammed</div></div>
+        <div><div class="s">Diagnostics</div><div class="o">A. Mohammed</div></div>
+        <div><div class="s">Export</div><div class="o">A. Mohammed</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot"><span>Équipe · ML Studio</span><span>03 / 15</span></div>
+</section>
+
+<!-- 4 · ARCHITECTURE -->
+<section class="slide dark">
+  <div class="flow">
+    <div style="display:grid;grid-template-columns:1fr 330px;gap:50px;align-items:start">
+      <h2 style="font-size:52px">Neuf apps.<br>Un contrat entre chaque<span class="accent">.</span></h2>
+      <p class="sub" style="padding-top:6px;font-size:14.5px">
+        Une vue ne lit jamais un CSV. Le moteur ne refait jamais le prétraitement.
+        Chaque module expose des services et laisse des artefacts derrière lui.
+      </p>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 360px;gap:46px;margin-top:28px">
+      <div class="arch">
+        <div class="layer">
+          <div class="lab">Interface</div>
+          <div class="row">
+            <div class="box">Templates Django</div>
+            <div class="box">HTMX</div>
+            <div class="box">Alpine</div>
+            <div class="box">Plotly</div>
+            <div class="box">Tailwind + Basecoat</div>
+          </div>
+        </div>
+        <div class="layer">
+          <div class="lab">Métier</div>
+          <div class="row">
+            <div class="box hot">datasets</div>
+            <div class="box hot">eda</div>
+            <div class="box hot">preprocessing</div>
+            <div class="box hot">ml_engine</div>
+            <div class="box hot">model_viz</div>
+            <div class="box hot">export_inference</div>
+            <div class="box">docs_tutorials</div>
+            <div class="box">accounts</div>
+            <div class="box">core</div>
+          </div>
+        </div>
+        <div class="layer">
+          <div class="lab">Persistance</div>
+          <div class="row">
+            <div class="box core">SQLite · modèles</div>
+            <div class="box core">media/projects/&lt;uuid&gt;</div>
+            <div class="box core">joblib</div>
+            <div class="box core">JSON</div>
+            <div class="box core">PDF</div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="contract">
+          <div><b>Le CSV s'arrête à l'ingestion</b><span>Les matrices préparées sont le seul point d'entrée du moteur.</span></div>
+          <div><b><code>prepared.joblib</code> fait foi</b><span>X_train, X_test, cibles, noms de colonnes et classes.</span></div>
+          <div><b><code>latest_model.joblib</code> alimente la suite</b><span>Diagnostics et inférence relisent le même artefact.</span></div>
+          <div><b>Supprimer nettoie tout</b><span>Un signal <code>post_delete</code> retire fichiers et artefacts.</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="push">
+      <div class="figures" style="padding-bottom:16px">
+        <div class="fig"><div class="n">9</div><div class="l">apps Django</div></div>
+        <div class="fig"><div class="n">11</div><div class="l">algorithmes au registre</div></div>
+        <div class="fig"><div class="n">3</div><div class="l">artefacts clés par projet</div></div>
+        <div class="fig"><div class="n">0</div><div class="l">duplication de pipeline</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot"><span>Architecture · ML Studio</span><span>04 / 15</span></div>
+</section>
+
+<!-- 5 · DESIGN SYSTEM -->
+<section class="slide">
+  <div class="flow">
+    <div style="display:grid;grid-template-columns:1fr 454px;gap:56px;align-items:start">
+      <h2 style="font-size:54px">Une console,<br>pas un formulaire<span class="accent">.</span></h2>
+      <p class="sub" style="padding-top:6px">
+        Un seul langage visuel du premier écran au dernier rapport : papier chaud,
+        encre profonde, un rouge qui ne sert qu'à l'action.
+      </p>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 420px;gap:56px;margin-top:28px">
+      <div>
+        <div class="micro" style="margin-bottom:9px">Jetons de couleur</div>
+        <div class="swatches">
+          <div class="sw" style="background:#F3EEE4"><small>Papier</small><span style="color:#4A4239">#F3EEE4</span></div>
+          <div class="sw" style="background:#B8323C"><small style="color:#fff">Laque</small><span style="color:#fff">#B8323C</span></div>
+          <div class="sw" style="background:#14110E"><small style="color:#B3A897">Encre</small><span style="color:#F3EEE4">#14110E</span></div>
+        </div>
+
+        <div class="type-spec">
+          <div class="r"><b style="font-size:35px">Geist · 600</b><span>titres · −3,5 %</span></div>
+          <div class="r"><b style="font-size:17px;font-weight:500">Geist · 500</b><span>corps · 15–19 px</span></div>
+          <div class="r"><b style="font-size:12px;letter-spacing:0.14em;text-transform:uppercase;font-weight:600">Micro · 10</b><span>labels · +14 %</span></div>
+          <div class="r"><b style="font-variant-numeric:tabular-nums;font-size:17px">0,8268 · 1 221 ms</b><span>tabular-nums</span></div>
+        </div>
+      </div>
+
+      <div class="mini">
+        <div class="top">
+          <div><b>Vue d'ensemble</b><div style="font-size:10px;color:#A69D92;margin-top:3px">Titanic · 891 × 12</div></div>
+          <div class="badge">Classification</div>
+        </div>
+        <div class="st"><i></i><span>Données importées</span><em>891 × 12</em></div>
+        <div class="st"><i></i><span>Prétraitement</span><em>12 features</em></div>
+        <div class="st wait"><i></i><span>Entraînement</span><em>À lancer</em></div>
+        <div class="track"><i></i></div>
+        <div class="cta"><div class="btn">Lancer l'entraînement</div><div class="pct">2 / 6 étapes</div></div>
+      </div>
+    </div>
+
+    <div class="push">
+      <div class="principles">
+        <div><b>Le rouge est une action</b><p>Primaire, jamais décoratif. Le reste de l'écran reste calme.</p></div>
+        <div><b>Les chiffres sont tabulaires</b><p>Les colonnes s'alignent, les scores se comparent d'un regard.</p></div>
+        <div><b>Chaque écran explique</b><p>Formules, hypothèses et provenance des figures sont dans l'interface.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot"><span>Système de design · ML Studio</span><span>05 / 15</span></div>
+</section>
+
+<!-- 6 · INGESTION -->
+<section class="slide dark">
+  <div class="flow">
+    <div style="display:grid;grid-template-columns:1fr 430px;gap:56px;align-items:start">
+      <h2 style="font-size:56px">Lire sans<br>supposer<span class="accent">.</span></h2>
+      <p class="sub" style="font-size:15px;padding-top:6px">
+        Le fichier passe même quand il sort d'Excel en français : cp1252,
+        points-virgules, <b>?</b> pour les valeurs manquantes.
+      </p>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 398px;gap:56px;margin-top:24px;align-items:start">
+      <div>
+        <div class="figures" style="grid-template-columns:1fr 1fr;border-top-color:var(--dline)">
+          <div class="fig"><div class="n">6</div><div class="l">formats · CSV, TSV, TXT, JSON, XLSX, XLS</div></div>
+          <div class="fig"><div class="n">3</div><div class="l">encodages · utf-8-sig, cp1252, latin-1</div></div>
+          <div class="fig"><div class="n">50</div><div class="l">Mo maximum · fichier ou URL</div></div>
+          <div class="fig"><div class="n">12</div><div class="l">colonnes profilées automatiquement</div></div>
+        </div>
+
+        <div style="margin-top:26px;border-top:1px solid var(--dline);padding-top:16px">
+          <div class="micro" style="margin-bottom:10px">Profil avant calcul</div>
+          <p class="body" style="font-size:13px;line-height:1.55">
+            Type détecté, complétude, cardinalité, valeurs extrêmes, colonnes identifiantes
+            et <b style="color:var(--dink)">cible suggérée</b>. L'utilisateur voit les trous
+            avant que le premier modèle ne les apprenne.
+          </p>
+        </div>
+
+        <div style="margin-top:18px" class="chips">
+          <div class="chip">URL GitHub → lien brut</div>
+          <div class="chip">Réseau privé refusé</div>
+          <div class="chip">Démo Titanic incluse</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="shot" style="height:392px">
+          <img src="../screenshots_group/02b-quality.png" alt="Carte Qualité des données du dataset Titanic">
+        </div>
+        <div class="cap"><span>Titanic · 891 × 12 · 866 cellules manquantes</span><span class="mono">capture app</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot"><span>Ingestion · ML Studio</span><span>06 / 15</span></div>
+</section>
+
+<!-- 7 · EDA -->
+<section class="slide">
+  <div class="flow">
+    <div style="display:grid;grid-template-columns:1fr 430px;gap:56px;align-items:start">
+      <h2 style="font-size:54px">Les données parlent<br>avant le modèle<span class="accent">.</span></h2>
+      <p class="sub" style="font-size:15px;padding-top:6px">
+        Six variables numériques, trois colonnes trouées, une cible déséquilibrée.
+        L'exploration transforme ces constats en décisions de prétraitement.
+      </p>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 406px;gap:50px;margin-top:22px;align-items:start">
+      <div>
+        <div class="shot" style="height:404px">
+          <img src="../screenshots_group/03-eda-correlation.png" alt="Matrice de corrélation de Pearson des variables numériques">
+        </div>
+        <div class="cap"><span>Matrice de Pearson · 6 variables numériques</span><span class="mono">capture app</span></div>
+      </div>
+
+      <div>
+        <div class="finding"><div class="n">−0,55</div><div class="l"><b>Pclass ↔ Fare</b><br>La classe sociale structure le prix. Colinéarité à surveiller pour les modèles linéaires.</div></div>
+        <div class="finding"><div class="n">+0,26</div><div class="l"><b>Fare ↔ Survived</b><br>Le prix reste un signal de survie, mais faible seul.</div></div>
+        <div class="finding"><div class="n">3</div><div class="l"><b>colonnes incomplètes</b><br>Cabin 77,1 % · Age 19,9 % · Embarked 0,2 %.</div></div>
+        <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:13px">
+          <div class="micro" style="margin-bottom:8px">Équilibre des classes</div>
+          <div style="display:flex;height:8px;background:var(--line2)">
+            <div style="width:61.6%;background:var(--accent)"></div>
+            <div style="width:38.4%;background:#4A4239"></div>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--ink3);margin-top:6px">
+            <span>549 · 61,6 %</span><span>342 · 38,4 %</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot"><span>Exploration · ML Studio</span><span>07 / 15</span></div>
+</section>
+
+<!-- 8 · PRÉTRAITEMENT -->
+<section class="slide dark">
+  <div class="flow">
+    <div style="display:grid;grid-template-columns:1fr 410px;gap:56px;align-items:start">
+      <h2 style="font-size:54px">Le test ne doit<br>jamais influencer<br>le train<span class="accent">.</span></h2>
+      <p class="sub" style="font-size:15px;padding-top:6px">
+        Le découpage arrive avant tout calcul. Imputation, encodage, bornes IQR et
+        normalisation sont ajustés sur le train, puis appliqués au test.
+      </p>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 350px;gap:52px;margin-top:26px;align-items:start">
+      <div>
+        <div class="micro" style="margin-bottom:9px">Dataset nettoyé · 891 lignes</div>
+        <div class="splitbar">
+          <div class="a"><span class="n">Train · 712</span><span class="c">80 % · apprend</span></div>
+          <div class="b"><span class="n" style="font-size:28px">Test · 179</span><span class="c">20 %</span></div>
+        </div>
+        <div class="splitnote">
+          <div><b>fit_transform — apprend</b>moyennes · modes · bornes IQR · paramètres du scaler</div>
+          <div><b>transform — applique</b>mêmes paramètres, sans jamais réapprendre</div>
+        </div>
+
+        <div class="figures" style="margin-top:22px">
+          <div class="fig"><div class="n">7 → 10</div><div class="l">variables brutes → encodées</div></div>
+          <div class="fig"><div class="n">3</div><div class="l">artefacts persistés</div></div>
+          <div class="fig"><div class="n">0</div><div class="l">ligne de test utilisée pour le fit</div></div>
+          <div class="fig"><div class="n">0</div><div class="l">fuite silencieuse</div></div>
+        </div>
+
+        <div style="margin-top:20px;border-top:1px solid var(--dline);padding-top:14px">
+          <p class="mono" style="font-size:11px;line-height:1.6;color:var(--dink2)">
+            test_scaler_statistics_come_from_the_training_split
+          </p>
+        </div>
+      </div>
+
+      <div>
+        <div class="shot" style="height:388px">
+          <img src="../screenshots_group/04-preprocessing-pipeline.png" alt="Carte Dernier pipeline : train 712 × 10, test 179 × 10">
+        </div>
+        <div class="cap"><span>Dernier pipeline · train 712 × 10 · test 179 × 10</span><span class="mono">capture app</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot"><span>Prétraitement · ML Studio</span><span>08 / 15</span></div>
+</section>
+
+<!-- 9 · MOTEUR ML -->
+<section class="slide">
+  <div class="flow">
+    <div style="display:grid;grid-template-columns:1fr 430px;gap:56px;align-items:start">
+      <h2 style="font-size:52px">Onze algorithmes,<br>un seul banc d'essai<span class="accent">.</span></h2>
+      <p class="sub" style="font-size:15px;padding-top:6px">
+        Un registre commun, des hyperparamètres validés, une validation croisée K-Fold
+        et un classement qui ordonne chaque run — sans quitter l'interface.
+      </p>
+    </div>
+
+    <div style="margin-top:20px">
+      <div class="board" style="width:936px">
+        <img src="../screenshots_group/05-leaderboard.png" alt="Leaderboard : forêt aléatoire championne, KNN, SVM et régression logistique">
+      </div>
+      <div class="cap"><span>4 modèles · champion Forêt Aléatoire · 0,8268</span><span class="mono">capture app · Titanic</span></div>
+    </div>
+
+    <div class="push">
+      <div class="figures" style="padding-bottom:16px">
+        <div class="fig"><div class="n">11</div><div class="l">algorithmes · 7 compatibles classification</div></div>
+        <div class="fig"><div class="n">5</div><div class="l">plis de validation croisée</div></div>
+        <div class="fig"><div class="n">0,8268</div><div class="l">score test du champion</div></div>
+        <div class="fig"><div class="n">1,22</div><div class="l">seconde d'entraînement</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot"><span>Moteur ML · ML Studio</span><span>09 / 15</span></div>
+</section>
+
+<!-- 10 · DIAGNOSTICS -->
+<section class="slide dark">
+  <div class="flow">
+    <div style="display:grid;grid-template-columns:1fr 430px;gap:56px;align-items:start">
+      <h2 style="font-size:54px">Pas un score.<br>Des preuves<span class="accent">.</span></h2>
+      <p class="sub" style="font-size:15px;padding-top:6px">
+        Matrice de confusion, courbes ROC et précision-rappel, importance des variables,
+        projection PCA : le diagnostic montre où le modèle se trompe.
+      </p>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 386px;gap:48px;margin-top:24px;align-items:start">
+      <div>
+        <div class="shot" style="height:394px">
+          <img src="../screenshots_group/06-confusion-matrix.png" alt="Matrice de confusion de la forêt aléatoire sur le jeu de test">
+        </div>
+        <div class="cap"><span>179 observations de test · 31 erreurs</span><span class="mono">capture app</span></div>
+      </div>
+
+      <div>
+        <div style="border-top:1px solid var(--dline);padding-top:12px">
+          <div class="num accent" style="font-size:74px;line-height:0.9">82,7 %</div>
+          <div class="micro" style="margin-top:8px">exactitude sur le test</div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--dline);margin-top:18px">
+          <div style="background:var(--dark);padding:12px 12px 12px 0"><div class="num" style="font-size:25px">0,839</div><div class="micro" style="margin-top:5px">ROC-AUC</div></div>
+          <div style="background:var(--dark);padding:12px 0 12px 14px"><div class="num" style="font-size:25px">0,824</div><div class="micro" style="margin-top:5px">F1-score</div></div>
+          <div style="background:var(--dark);padding:12px 12px 12px 0"><div class="num" style="font-size:25px">90,0 %</div><div class="micro" style="margin-top:5px">rappel · classe 0</div></div>
+          <div style="background:var(--dark);padding:12px 0 12px 14px"><div class="num" style="font-size:25px">71,0 %</div><div class="micro" style="margin-top:5px">rappel · classe 1</div></div>
+        </div>
+        <p class="body" style="font-size:12px;line-height:1.55;margin-top:16px">
+          Le modèle rate <b style="color:var(--dink)">20 survivants sur 69</b>. C'est visible,
+          chiffré, et discutable — pas caché derrière une moyenne.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot"><span>Diagnostics · ML Studio</span><span>10 / 15</span></div>
+</section>
+
+<!-- 11 · EXPORT -->
+<section class="slide">
+  <div class="flow">
+    <div style="display:grid;grid-template-columns:1fr 430px;gap:56px;align-items:start">
+      <h2 style="font-size:52px">Le modèle quitte<br>l'atelier<span class="accent">.</span></h2>
+      <p class="sub" style="font-size:15px;padding-top:6px">
+        Pipeline scikit-learn autonome, prédictions du jeu de test, rapport d'audit PDF
+        et bac à sable d'inférence : tout est reproductible hors de l'interface.
+      </p>
+    </div>
+
+    <div style="display:grid;grid-template-columns:414px 1fr;gap:56px;margin-top:24px;align-items:start">
+      <div>
+        <div class="shot" style="height:342px">
+          <img src="../screenshots_group/07-inference-result.png" alt="Résultat d'inférence en temps réel avec probabilités par classe">
+        </div>
+        <div class="cap"><span>Bac à sable · probabilité 99,67 %</span><span class="mono">capture app</span></div>
+      </div>
+
+      <div>
+        <div style="border-top:1px solid var(--line)">
+          <div style="display:grid;grid-template-columns:160px 1fr;gap:16px;padding:13px 0;border-bottom:1px solid var(--line2)">
+            <div class="mono" style="font-size:11.5px;font-weight:600">pipeline.joblib</div>
+            <div class="body" style="font-size:12px">ColumnTransformer + modèle, prêt pour <span class="mono">predict()</span>.</div>
+          </div>
+          <div style="display:grid;grid-template-columns:160px 1fr;gap:16px;padding:13px 0;border-bottom:1px solid var(--line2)">
+            <div class="mono" style="font-size:11.5px;font-weight:600">predictions.csv</div>
+            <div class="body" style="font-size:12px">Le jeu de test scoré, avec probabilités et classes.</div>
+          </div>
+          <div style="display:grid;grid-template-columns:160px 1fr;gap:16px;padding:13px 0;border-bottom:1px solid var(--line2)">
+            <div class="mono" style="font-size:11.5px;font-weight:600">rapport.pdf</div>
+            <div class="body" style="font-size:12px">Audit complet : métriques, matrice, hyperparamètres.</div>
+          </div>
+        </div>
+
+        <div class="code" style="background:var(--dark);color:#EFE7D9;padding:18px 22px;font-size:12px;line-height:1.9;margin-top:18px;border-radius:4px">
+<span class="k" style="color:#E8858C">import</span> joblib
+pipeline = joblib.load(<span style="color:#B3A897">"pipeline.joblib"</span>)
+pipeline.predict(df)  <span style="color:#8B8173"># aucun refit</span></div>
+        <p class="body" style="font-size:11.5px;color:var(--ink3);margin-top:9px">
+          Le CSV n'est jamais relu. Le prétraitement voyage avec le modèle.
+        </p>
+      </div>
+    </div>
+
+    <div class="push">
+      <div class="figures" style="padding-bottom:16px">
+        <div class="fig"><div class="n">1</div><div class="l">pipeline autonome</div></div>
+        <div class="fig"><div class="n">3</div><div class="l">sorties · joblib, CSV, PDF</div></div>
+        <div class="fig"><div class="n">179</div><div class="l">lignes de test scorées</div></div>
+        <div class="fig"><div class="n">0</div><div class="l">refit à l'inférence</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot"><span>Export &amp; inférence · ML Studio</span><span>11 / 15</span></div>
+</section>
+
+<!-- 12 · RBAC -->
+<section class="slide dark">
+  <div class="flow">
+    <div style="display:grid;grid-template-columns:1fr 430px;gap:56px;align-items:start">
+      <h2 style="font-size:52px">Chaque geste<br>est tracé<span class="accent">.</span></h2>
+      <p class="sub" style="font-size:15px;padding-top:6px">
+        Deux rôles, un journal d'activité, des garde-fous aux frontières :
+        l'atelier reste un espace de travail, pas un bac à sable ouvert.
+      </p>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 355px;gap:54px;margin-top:26px;align-items:start">
+      <div>
+        <table class="perm">
+          <thead><tr><th>Capacité</th><th class="c">Anonyme</th><th class="c">Membre</th><th class="c">Admin</th></tr></thead>
+          <tbody>
+            <tr><td class="role-h">Accueil public &amp; connexion</td><td class="c yes">●</td><td class="c yes">●</td><td class="c yes">●</td></tr>
+            <tr><td class="role-h">Espace de travail, datasets, EDA</td><td class="c no">—</td><td class="c yes">●</td><td class="c yes">●</td></tr>
+            <tr><td class="role-h">Entraîner, diagnostiquer, exporter</td><td class="c no">—</td><td class="c yes">●</td><td class="c yes">●</td></tr>
+            <tr><td class="role-h">Gérer les utilisateurs et les rôles</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">●</td></tr>
+            <tr><td class="role-h">Journal d'activité de la plateforme</td><td class="c no">—</td><td class="c no">—</td><td class="c yes">●</td></tr>
+          </tbody>
+        </table>
+        <p class="body" style="font-size:11.5px;line-height:1.5;margin-top:12px;color:var(--dink3)">
+          Rôles : <b style="color:var(--dink2)">Administrateur Plateforme</b> et
+          <b style="color:var(--dink2)">Data Scientist / Membre</b>. Le rôle administrateur suit
+          <span class="mono">is_staff</span> / <span class="mono">is_superuser</span>.
+        </p>
+        <p style="font-size:22px;line-height:1.32;letter-spacing:-0.02em;color:var(--dink);margin-top:26px;max-width:560px">
+          L'administration est un rôle,<br>pas un écran caché<span class="accent">.</span>
+        </p>
+      </div>
+
+      <div>
+        <div class="micro" style="margin-bottom:10px">Garde-fous</div>
+        <div class="chips">
+          <div class="chip hot">CSRF sur chaque POST</div>
+          <div class="chip">Sessions HttpOnly</div>
+          <div class="chip">Mots de passe hachés</div>
+          <div class="chip">@admin_required</div>
+          <div class="chip">URL privées refusées</div>
+          <div class="chip">Redirections internes bloquées</div>
+          <div class="chip">50 Mo max</div>
+          <div class="chip">Artefacts purgés</div>
+        </div>
+        <p class="body" style="font-size:11.5px;line-height:1.55;margin-top:14px">
+          L'import par URL refuse les adresses locales et les redirections vers le réseau interne.
+          La suppression d'un dataset déclenche le nettoyage de ses fichiers.
+        </p>
+      </div>
+    </div>
+
+    <div class="push">
+      <div class="micro" style="margin-bottom:9px">Journalisé dans UserActivityLog</div>
+      <div class="audit">
+        <div><b>Connexion</b>LOGIN</div>
+        <div><b>Déconnexion</b>LOGOUT</div>
+        <div><b>Import</b>UPLOAD_DATASET</div>
+        <div><b>Entraînement</b>TRAIN_MODEL</div>
+        <div><b>Rapport</b>EXPORT_REPORT</div>
+        <div><b>Suppression</b>DELETE_DATASET</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot"><span>Rôles &amp; sécurité · ML Studio</span><span>12 / 15</span></div>
+</section>
+
+<!-- 13 · QUALITÉ -->
+<section class="slide">
+  <div class="flow">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end">
+      <div>
+        <div class="micro" style="margin-bottom:12px">Qualité logicielle</div>
+        <h2 style="font-size:118px;line-height:0.86;letter-spacing:-0.055em">238 tests<span class="accent">.</span></h2>
+      </div>
+      <div style="text-align:right;padding-bottom:6px">
+        <div class="num" style="font-size:34px;line-height:1">0 échec</div>
+        <div class="micro" style="margin-top:8px">365 s d'exécution</div>
+      </div>
+    </div>
+
+    <p class="lead" style="margin-top:20px;font-size:15px;max-width:700px">
+      Neuf apps, neuf suites. Chaque test décrit un comportement qui casserait la plateforme —
+      pas une ligne de code à couvrir.
+    </p>
+
+    <div style="display:grid;grid-template-columns:1fr 332px;gap:56px;margin-top:24px;align-items:start">
+      <div class="tbars">
+        <div>
+          <div class="tb"><span>EDA</span><span class="bar"><i style="width:100%"></i></span><span class="v">58</span></div>
+          <div class="tb"><span>Preprocessing</span><span class="bar"><i style="width:88%"></i></span><span class="v">51</span></div>
+          <div class="tb"><span>Accounts</span><span class="bar"><i style="width:59%"></i></span><span class="v">34</span></div>
+          <div class="tb"><span>Datasets</span><span class="bar"><i style="width:52%"></i></span><span class="v">30</span></div>
+          <div class="tb"><span>Model_viz</span><span class="bar"><i style="width:40%"></i></span><span class="v">23</span></div>
+        </div>
+        <div>
+          <div class="tb"><span>Export</span><span class="bar"><i style="width:29%"></i></span><span class="v">17</span></div>
+          <div class="tb"><span>ML engine</span><span class="bar"><i style="width:19%"></i></span><span class="v">11</span></div>
+          <div class="tb"><span>Docs</span><span class="bar"><i style="width:16%"></i></span><span class="v">9</span></div>
+          <div class="tb"><span>Core</span><span class="bar"><i style="width:9%"></i></span><span class="v">5</span></div>
+          <div class="tb" style="border-bottom:none"><span>Total</span><span class="bar"><i style="width:100%;background:var(--ink)"></i></span><span class="v">238</span></div>
+        </div>
+      </div>
+
+      <div style="border-top:1px solid var(--line)">
+        <div style="padding:13px 0;border-bottom:1px solid var(--line2)"><div class="mono" style="font-size:11.5px;color:var(--ink)">manage.py check</div><div style="font-size:11px;color:var(--ink3);margin-top:3px">0 issue · 0 silenced</div></div>
+        <div style="padding:13px 0;border-bottom:1px solid var(--line2)"><div class="mono" style="font-size:11.5px;color:var(--ink)">manage.py test</div><div style="font-size:11px;color:var(--ink3);margin-top:3px">238 trouvés · 238 OK</div></div>
+        <div style="padding:13px 0;border-bottom:1px solid var(--line2)"><div class="mono" style="font-size:11.5px;color:var(--ink)">Base de test</div><div style="font-size:11px;color:var(--ink3);margin-top:3px">isolée · détruite après run</div></div>
+        <div style="padding:13px 0"><div class="mono" style="font-size:11.5px;color:var(--ink)">Front-end</div><div style="font-size:11px;color:var(--ink3);margin-top:3px">0 build Node · vendor statique</div></div>
+      </div>
+    </div>
+
+    <div style="margin-top:20px;border-top:1px solid var(--line);padding-top:11px">
+      <div class="micro" style="margin-bottom:3px">Quelques garde-fous testés</div>
+      <div class="tests">
+        <div>
+          <div class="tx"><i>✓</i><span>test_reads_semicolon_separated_cp1252_file</span></div>
+          <div class="tx"><i>✓</i><span>test_scaler_statistics_come_from_the_training_split</span></div>
+          <div class="tx"><i>✓</i><span>test_unknown_categories_are_handled_at_inference_time</span></div>
+          <div class="tx"><i>✓</i><span>test_deleting_a_dataset_removes_artifacts_and_models</span></div>
+        </div>
+        <div>
+          <div class="tx"><i>✓</i><span>test_standard_user_cannot_access_admin_users</span></div>
+          <div class="tx"><i>✓</i><span>test_all_11_algorithms_registered</span></div>
+          <div class="tx"><i>✓</i><span>test_standalone_pipeline_creation_and_raw_prediction</span></div>
+          <div class="tx"><i>✓</i><span>test_fit_curve_confidence_band_matches_the_textbook_formula</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot"><span>Qualité · ML Studio</span><span>13 / 15</span></div>
+</section>
+
+<!-- 14 · DOCUMENTATION -->
+<section class="slide dark">
+  <div class="flow">
+    <div style="display:grid;grid-template-columns:1fr 430px;gap:56px;align-items:start">
+      <h2 style="font-size:52px">La théorie,<br>dans l'atelier<span class="accent">.</span></h2>
+      <p class="sub" style="font-size:15px;padding-top:6px">
+        Dix fiches algorithmiques et trois tutoriels vivent dans le produit.
+        Formules, hypothèses et hyperparamètres sont à un clic du banc d'essai.
+      </p>
+    </div>
+
+    <div style="margin-top:26px">
+      <div class="docs">
+        <img src="../screenshots_group/08-docs-formulas.png" alt="Fiches théoriques avec formules rendues pour la régression linéaire, polynomiale et logistique">
+      </div>
+      <div class="cap"><span>10 fiches · 11 choix du moteur · recherche Ctrl+K</span><span class="mono">capture app</span></div>
+    </div>
+
+    <div class="push">
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--dline);padding-bottom:18px">
+        <div style="padding:14px 22px 0 0"><div class="num" style="font-size:30px">10</div><div class="micro" style="margin-top:6px">fiches théoriques</div></div>
+        <div style="padding:14px 22px 0 22px;border-left:1px solid var(--dline)"><div class="num" style="font-size:30px">3</div><div class="micro" style="margin-top:6px">tutoriels guidés</div></div>
+        <div style="padding:14px 22px 0 22px;border-left:1px solid var(--dline)"><div class="num" style="font-size:30px">11</div><div class="micro" style="margin-top:6px">choix du moteur couverts</div></div>
+        <div style="padding:14px 0 0 22px;border-left:1px solid var(--dline)"><div class="num" style="font-size:30px">0</div><div class="micro" style="margin-top:6px">changement de contexte</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot"><span>Documentation · ML Studio</span><span>14 / 15</span></div>
+</section>
+
+<!-- 15 · CLÔTURE -->
+<section class="slide dark closing">
+  <div class="flow">
+    <div class="micro">Bilan</div>
+    <h2>Un atelier.<br>Pas une démo<span class="accent">.</span></h2>
+
+    <div class="push">
+      <div class="takeaways">
+        <div><b>La chaîne avant le score</b><p>Chaque étape laisse un artefact vérifiable. Le modèle ne peut pas tricher sur ses entrées.</p></div>
+        <div><b>Des preuves, pas des promesses</b><p>238 tests, un leaderboard réel, une matrice de confusion et un pipeline exportable.</p></div>
+        <div><b>Une interface qui explique</b><p>Le produit montre ses trous, ses métriques et sa théorie au même endroit.</p></div>
+      </div>
+
+      <div class="sign" style="margin-top:22px">
+        <div>
+          <div class="micro" style="margin-bottom:6px">Groupe 4 · ML Studio</div>
+          <div class="names"><span>Yassir Ayadi</span><span>Yassir Hannaoui</span><span>Achraf Leklib</span><span>Abajja Mohammed</span></div>
+        </div>
+        <div class="id">Démo en direct · /dashboard · merci</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot"><span>Bilan · ML Studio</span><span>15 / 15</span></div>
+</section>
+
+</body>
+</html>

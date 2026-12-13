@@ -199,6 +199,12 @@ class Chart:
     height: int = 360
     note: str = ""
     wide: bool = False
+    provenance: tuple[str, ...] = ()
+
+    @property
+    def sampled(self) -> bool:
+        """True when only a subset of the rows is displayed."""
+        return bool(self.note)
 
 
 def make_chart(
@@ -209,6 +215,7 @@ def make_chart(
     height: int = 360,
     note: str = "",
     wide: bool = False,
+    provenance: tuple[str, ...] | list[str] = (),
     **layout: Any,
 ) -> Chart:
     """Theme ``fig`` and wrap it in a :class:`Chart` with a unique DOM id."""
@@ -223,6 +230,7 @@ def make_chart(
         height=height,
         note=note,
         wide=wide,
+        provenance=tuple(provenance),
     )
 
 

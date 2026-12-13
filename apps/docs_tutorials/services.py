@@ -8,6 +8,8 @@ from typing import Dict, List, Any, Optional
 import markdown
 from django.conf import settings
 
+from apps.docs_tutorials.sanitizer import sanitize_html
+
 CONTENT_DIR = Path(settings.BASE_DIR) / "apps" / "docs_tutorials" / "content"
 ALGORITHMS_DIR = CONTENT_DIR / "algorithms"
 TUTORIALS_DIR = CONTENT_DIR / "tutorials"
@@ -16,6 +18,7 @@ TUTORIALS_DIR = CONTENT_DIR / "tutorials"
 ALGORITHMS_CATALOG: List[Dict[str, Any]] = [
     {
         "slug": "linear-regression",
+        "engine_keys": ["simple_linear_regression", "multiple_linear_regression"],
         "name": "Régression Linéaire (Simple & Multiple)",
         "family": "regression",
         "category_label": "Régression",
@@ -27,6 +30,7 @@ ALGORITHMS_CATALOG: List[Dict[str, Any]] = [
     },
     {
         "slug": "polynomial-regression",
+        "engine_keys": ["polynomial_regression"],
         "name": "Régression Polynomiale",
         "family": "regression",
         "category_label": "Régression",
@@ -38,6 +42,7 @@ ALGORITHMS_CATALOG: List[Dict[str, Any]] = [
     },
     {
         "slug": "logistic-regression",
+        "engine_keys": ["logistic_regression"],
         "name": "Régression Logistique (Binaire & Multiclasse)",
         "family": "classification",
         "category_label": "Classification",
@@ -49,6 +54,7 @@ ALGORITHMS_CATALOG: List[Dict[str, Any]] = [
     },
     {
         "slug": "decision-trees",
+        "engine_keys": ["decision_tree"],
         "name": "Arbres de Décision (Classifier & Regressor)",
         "family": "trees",
         "category_label": "Arbres",
@@ -60,6 +66,7 @@ ALGORITHMS_CATALOG: List[Dict[str, Any]] = [
     },
     {
         "slug": "naive-bayes",
+        "engine_keys": ["naive_bayes"],
         "name": "Classifieur Naïf Bayésien (Gaussian & Multinomial)",
         "family": "classification",
         "category_label": "Bayésien",
@@ -71,6 +78,7 @@ ALGORITHMS_CATALOG: List[Dict[str, Any]] = [
     },
     {
         "slug": "svm",
+        "engine_keys": ["svm"],
         "name": "Machines à Vecteurs de Support (SVC & SVR)",
         "family": "kernel",
         "category_label": "Marges & Noyaux",
@@ -82,6 +90,7 @@ ALGORITHMS_CATALOG: List[Dict[str, Any]] = [
     },
     {
         "slug": "random-forest",
+        "engine_keys": ["random_forest"],
         "name": "Forêts Aléatoires (Random Forest Classifier & Regressor)",
         "family": "ensemble",
         "category_label": "Ensemble",
@@ -93,6 +102,7 @@ ALGORITHMS_CATALOG: List[Dict[str, Any]] = [
     },
     {
         "slug": "knn",
+        "engine_keys": ["knn"],
         "name": "K-Plus Proches Voisins (KNN Classifier & Regressor)",
         "family": "neighborhood",
         "category_label": "Voisinage",
@@ -104,6 +114,7 @@ ALGORITHMS_CATALOG: List[Dict[str, Any]] = [
     },
     {
         "slug": "kmeans",
+        "engine_keys": ["kmeans"],
         "name": "K-Means Clustering",
         "family": "clustering",
         "category_label": "Clustering Non-Supervisé",
@@ -115,6 +126,7 @@ ALGORITHMS_CATALOG: List[Dict[str, Any]] = [
     },
     {
         "slug": "neural-network-mlp",
+        "engine_keys": ["neural_network"],
         "name": "Perceptron Multicouche (ANN / MLP)",
         "family": "deep-learning",
         "category_label": "Réseaux de Neurones",
@@ -166,6 +178,33 @@ def get_all_algorithms() -> List[Dict[str, Any]]:
     return ALGORITHMS_CATALOG
 
 
+def engine_choice_count() -> int:
+    """Number of selectable choices in the ML engine (11).
+
+    Ten documentation sheets cover eleven engine entries because the linear
+    regression sheet documents both the simple and the multiple variants.
+    """
+    return sum(len(algorithm.get("engine_keys", [])) for algorithm in ALGORITHMS_CATALOG)
+
+
+def catalog_health() -> Dict[str, List[str]]:
+    """Return the catalogue entries whose content file is missing."""
+    missing_algorithms = [
+        algorithm["file"]
+        for algorithm in ALGORITHMS_CATALOG
+        if not (ALGORITHMS_DIR / algorithm["file"]).exists()
+    ]
+    missing_tutorials = [
+        tutorial["file"]
+        for tutorial in TUTORIALS_CATALOG
+        if not (TUTORIALS_DIR / tutorial["file"]).exists()
+    ]
+    return {
+        "missing_algorithms": missing_algorithms,
+        "missing_tutorials": missing_tutorials,
+    }
+
+
 def get_algorithm_by_slug(slug: str) -> Optional[Dict[str, Any]]:
     """Returns algorithm metadata and rendered HTML content."""
     for algo in ALGORITHMS_CATALOG:
@@ -203,8 +242,9 @@ def get_tutorial_by_slug(slug: str) -> Optional[Dict[str, Any]]:
 
 def render_markdown_content(text: str) -> str:
     """
-    Renders Markdown to HTML preserving KaTeX LaTeX math blocks ($...$ and $$...$$)
-    and adding code highlighting and tables.
+    Render Markdown to HTML, preserving KaTeX LaTeX blocks ($...$ and $$...$$),
+    then pass the result through a strict allowlist sanitizer (defence in depth
+    for the ``|safe`` rendering in the templates).
     """
     md = markdown.Markdown(
         extensions=[
@@ -214,5 +254,5 @@ def render_markdown_content(text: str) -> str:
             "sane_lists",
         ]
     )
-    return md.convert(text)
+    return sanitize_html(md.convert(text))
 

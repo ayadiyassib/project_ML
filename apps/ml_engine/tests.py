@@ -7,6 +7,7 @@ from __future__ import annotations
 import shutil
 import tempfile
 import pandas as pd
+from django.contrib.auth.models import User
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -156,6 +157,11 @@ class MLEngineViewsTests(TestCase):
         super().tearDownClass()
 
     def setUp(self):
+        self.user = User.objects.create_user(
+            username="mle-user", password="mle-pass-123"
+        )
+        self.client.force_login(self.user)
+
         # Create a small classification dataset
         csv_data = (
             "f1,f2,f3,target\n"
@@ -269,3 +275,85 @@ class MLEngineViewsTests(TestCase):
         self.assertEqual(res_reset.status_code, 302)
         board_cleared = load_leaderboard(self.dataset)
         self.assertEqual(len(board_cleared), 0)
+
+    def test_invalid_cv_folds_is_reported_without_500(self):
+        """A malformed cv_folds value must redirect with a message, not crash."""
+        session = self.client.session
+        session[SESSION_KEY] = {
+            "dataset_id": str(self.dataset.id),
+            "dataset_name": self.dataset.name,
+            "preprocessing_done": True,
+            "task_type": "classification",
+        }
+        session.save()
+
+        response = self.client.post(
+            reverse("ml_engine:train"),
+            {
+                "algo_key": "random_forest",
+                "n_estimators": 10,
+                "max_depth": 3,
+                "cv_folds": "abc",
+            },
+            follow=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "doit être un entier")
+
+    def test_cv_uses_raw_training_frame_and_keeps_artifacts(self):
+        """CV is computed with the raw frame and each run persists its own joblib."""
+        prepared = prep_services.load_prepared(self.dataset)
+        self.assertIsNotNone(prepared)
+        self.assertIsNotNone(prepared.X_train_raw)
+
+        result = train_model_for_dataset(
+            dataset=self.dataset,
+            algo_key="logistic_regression",
+            params={"C": 1.0, "penalty": "l2"},
+            cv_folds=2,
+        )
+        self.assertIsNone(result.cv_error)
+        self.assertIsNotNone(result.cv_mean)
+        self.assertTrue(result.run_id)
+        self.assertTrue(result.artifact_path)
+        from pathlib import Path
+
+        self.assertTrue(Path(result.artifact_path).exists())
+
+    def test_training_records_joblib_path_and_reset_clears_db(self):
+        """The DB row points to an existing artefact; reset removes the row."""
+        from django.contrib.auth.models import User
+        from apps.ml_engine.models import TrainedModel
+        from pathlib import Path
+
+        user = User.objects.create_user("abajja_test", password="test-pass-123")
+        self.client.force_login(user)
+
+        session = self.client.session
+        session[SESSION_KEY] = {
+            "dataset_id": str(self.dataset.id),
+            "dataset_name": self.dataset.name,
+            "preprocessing_done": True,
+            "task_type": "classification",
+        }
+        session.save()
+
+        response = self.client.post(
+            reverse("ml_engine:train"),
+            {
+                "algo_key": "random_forest",
+                "n_estimators": 10,
+                "max_depth": 3,
+                "cv_folds": 2,
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+
+        record = TrainedModel.objects.get(user=user, dataset=self.dataset)
+        self.assertTrue(record.joblib_path)
+        self.assertTrue(Path(record.joblib_path).exists())
+
+        self.client.post(reverse("ml_engine:reset"))
+        self.assertFalse(
+            TrainedModel.objects.filter(user=user, dataset=self.dataset).exists()
+        )
